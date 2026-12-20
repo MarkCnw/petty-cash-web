@@ -1,0 +1,21 @@
+import { DEFAULT_SETTINGS } from "@/lib/settings";
+import type { PaymentRow, Settings, VoucherRow } from "@/lib/types";
+import { validate } from "@/lib/validator";
+
+export function pay(hawbRaw: string, jobRaw: string, costAmount: number | null, extra: Partial<PaymentRow> = {}): PaymentRow {
+  return {
+    date: "01/12/2026", payTo: "", description: "Customs", consignee: "ALPHA CO.,LTD.", hawbRaw, jobRaw,
+    flightNo: "", consolNo: "", costAmount, inputVat: null, wht: null, netPaid: costAmount, ...extra,
+  };
+}
+
+export const voucher = (
+  hawbInput: string, consigneeInput = "", costAmountInput: number | null = null, jobInput = "",
+): VoucherRow => ({ hawbInput, consigneeInput, costAmountInput, jobInput });
+
+/** แถวที่ถูกต้องทุกข้อ */
+export const good = (n: string, cost = -200, extra: Partial<PaymentRow> = {}) =>
+  pay("BKKA26" + n, "SBKKA" + n, cost, extra);
+
+export const run = (payments: PaymentRow[], vouchers: VoucherRow[] = [], settings: Partial<Settings> = {}) =>
+  validate(payments, vouchers, { ...DEFAULT_SETTINGS, ...settings });

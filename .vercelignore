@@ -1,0 +1,7 @@
+# ไม่ต้องอัปโหลดขึ้น Vercel (ไม่จำเป็นต่อการ build เว็บ)
+tests
+scripts
+coverage
+*.tsbuildinfo
+.next
+node_modules

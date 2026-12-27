@@ -223,10 +223,9 @@ export function PaymentListView() {
         <UploadToolbar onFile={importFile} busy={busy}>
           <PasteButton onClick={pasteFromClipboard} busy={busy} />
           {source && (
-            <span className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="flex min-w-0 items-center gap-2 text-sm" title={`${source.fileName}\nหัวตารางแถว ${source.headerRow} • ${payments.length.toLocaleString()} แถว`}>
               <FileSpreadsheet className="size-4 shrink-0 text-muted-foreground" />
-              <span className="truncate font-medium" title={source.fileName}>{source.fileName}</span>
-              <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">หัวตารางแถว {source.headerRow} • {payments.length.toLocaleString()} แถว</span>
+              <span className="truncate font-medium">{source.fileName}</span>
             </span>
           )}
           {source && file && file.name === source.fileName && file.sheetNames.length > 1 && (
@@ -235,10 +234,12 @@ export function PaymentListView() {
               <SelectContent>{file.sheetNames.map((n) => <SelectItem key={n} value={n}>ชีต: {n}</SelectItem>)}</SelectContent>
             </Select>
           )}
-          {source?.filter && <Pill tone="info" className="h-auto py-0.5 whitespace-normal" title="ตัวกรองตอนนำเข้า"><Filter className="size-3" />{source.filter}</Pill>}
-          {source && file && file.name === source.fileName && (
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => reimport(file, source.sheetName)}><Filter />เปลี่ยนงวด</Button>
-          )}
+          {source && file && file.name === source.fileName ? (
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => reimport(file, source.sheetName)}
+              className="h-auto min-h-8 py-1 whitespace-normal" title="เปลี่ยนงวด">
+              <Filter />{source.filter ?? "เลือกงวด"}
+            </Button>
+          ) : source?.filter && <Pill tone="neutral" className="h-auto py-0.5 whitespace-normal"><Filter className="size-3" />{source.filter}</Pill>}
           {source?.warnings.map((w) => <Pill key={w} tone="warn" className="h-auto py-0.5 whitespace-normal">⚠ {w}</Pill>)}
         </UploadToolbar>
 

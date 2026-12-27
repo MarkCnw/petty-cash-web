@@ -1,6 +1,7 @@
 "use client";
 
 import { DatabaseBackup, Download, OctagonAlert, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { downloadBackup, useLastBackup } from "@/components/backup-card";
 import { Button } from "@/components/ui/button";
@@ -17,13 +18,15 @@ export function DataSafety() {
   const last = useLastBackup();
   const [now] = useState(() => Date.now());
   const [later, setLater] = useState(false);
+  // เตือนสำรองเฉพาะหน้า Dashboard ไม่บังหน้าที่ทำงาน (บันทึกไม่สำเร็จยังเตือนทุกหน้า)
+  const onDashboard = usePathname() === "/";
 
   // ขอให้เบราว์เซอร์ไม่ลบข้อมูลของเว็บนี้เองเมื่อพื้นที่เครื่องใกล้เต็ม
   const hasWork = work > 0;
   useEffect(() => { if (hasWork) void navigator.storage?.persist?.().catch(() => false); }, [hasWork]);
 
   const age = last ? Math.floor((now - Date.parse(last)) / 86_400_000) : null;
-  const due = work >= WORTH && !later && (age === null || age >= DAYS);
+  const due = onDashboard && work >= WORTH && !later && (age === null || age >= DAYS);
   if (!failed && !due) return null;
   return (
     <div className="mb-4 space-y-2">

@@ -657,7 +657,7 @@ export function VoucherCheckView() {
               <form onSubmit={submit} onKeyDown={onFormKey} className="space-y-3.5" autoComplete="off">
                 <div className="relative grid gap-1.5">
                   <Label htmlFor="v-hawb">HAWB</Label>
-                  <Input id="v-hawb" ref={hawbRef} autoFocus value={hawb} placeholder="075877"
+                  <Input id="v-hawb" ref={hawbRef} autoFocus value={hawb}
                     className="h-10 text-base font-medium tabular-nums"
                     role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
                     aria-invalid={preview?.hawbResult.startsWith("✗") || undefined}
@@ -725,7 +725,7 @@ export function VoucherCheckView() {
                 <div className="grid gap-1.5">
                   <Label htmlFor="v-cost">ยอดเงิน</Label>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Input id="v-cost" ref={costRef} value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" placeholder="200"
+                    <Input id="v-cost" ref={costRef} value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal"
                       className="h-10 w-48 text-right font-medium tabular-nums" aria-invalid={costBad || undefined} aria-describedby="v-cost-total" />
                     {cost.includes("+") && (
                       <span id="v-cost-total" className="text-sm tabular-nums">

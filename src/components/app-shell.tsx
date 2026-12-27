@@ -14,7 +14,6 @@ import { usePettyCashStore } from "@/store/usePettyCashStore";
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hydrated = usePettyCashStore((s) => s.hydrated);
-  const fileName = usePettyCashStore((s) => s.source?.fileName);
   const toCheck = usePettyCashStore((s) => s.results.payments.filter((r) => r.status === "ตรวจ").length);
   const logged = usePettyCashStore((s) => s.errorLog.length);
   const badges: Record<string, number> = { "/payment-list": toCheck, "/error-log": logged };
@@ -51,10 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-3">
-            {hydrated && fileName && (
-              <span title={fileName} className="hidden max-w-64 truncate text-xs text-muted-foreground xl:block">{fileName}</span>
-            )}
+          <div className="flex shrink-0 items-center">
             <ThemeToggle />
           </div>
         </div>

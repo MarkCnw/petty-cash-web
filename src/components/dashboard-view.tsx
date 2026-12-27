@@ -54,6 +54,7 @@ export function DashboardView() {
   const results = usePettyCashStore((s) => s.results);
   const source = usePettyCashStore((s) => s.source);
   const settings = usePettyCashStore((s) => s.settings);
+  const hasHistory = usePettyCashStore((s) => s.history.length > 0);
   const s = useMemo(() => summarize(payments, results.payments, vouchers, results.vouchers), [payments, vouchers, results]);
 
   const checked = s.okCount + s.checkCount;
@@ -64,6 +65,8 @@ export function DashboardView() {
   const partial = s.state === "pass" && switchedOff.length > 0;
   const kind: BannerKind = s.state === "empty" ? "info" : s.state === "pass" ? (partial ? "warn" : "ok") : hasErrors || !diffOk ? "bad" : "warn";
   const banner = BANNER[kind];
+  // แสดงเฉพาะหมวดที่มีปัญหาจริง
+  const issues = s.topIssues.filter((c) => c.count > 0);
   const pct = (n: number) => (checked ? Math.round((n / checked) * 100) : 0);
   const coveragePct = Math.round(s.coverage * 100);
   const covered = Math.round(s.coverage * s.expenseCount);
@@ -103,6 +106,7 @@ export function DashboardView() {
         </div>
       )}
 
+      {s.state !== "empty" && (<>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi tone="info" label="รายการที่ตรวจทั้งหมด" value={checked.toLocaleString()} context={`ยอดรวม ${formatMoney(s.expenseTotal)} บาท`} />
         <Kpi tone="ok" label="ผ่านครบทุกข้อ (OK)" value={s.okCount.toLocaleString()} context={checked ? `${pct(s.okCount)}% ของทั้งหมด` : "ยังไม่มีข้อมูล"} />
@@ -168,8 +172,9 @@ export function DashboardView() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={issueConfig} className="aspect-auto h-[420px] w-full">
-              <BarChart data={s.topIssues.map((c) => ({ ...c, short: shortLabel(c.label) }))} layout="vertical" margin={{ left: 0, right: 40, top: 0, bottom: 0 }} barCategoryGap={7}>
+            {!issues.length ? <p className="grid h-40 place-items-center text-sm text-muted-foreground">ไม่พบปัญหา</p> : (
+            <ChartContainer config={issueConfig} className="aspect-auto w-full" style={{ height: Math.max(120, issues.length * 34) }}>
+              <BarChart data={issues.map((c) => ({ ...c, short: shortLabel(c.label) }))} layout="vertical" margin={{ left: 0, right: 40, top: 0, bottom: 0 }} barCategoryGap={7}>
                 <XAxis type="number" hide allowDecimals={false} />
                 <YAxis type="category" dataKey="short" width={200} tickLine={false} axisLine={false} interval={0}
                   tick={({ x, y, payload }) => (
@@ -178,7 +183,7 @@ export function DashboardView() {
                   )} />
                 <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent hideIndicator labelFormatter={(_, payload) => payload?.[0]?.payload?.label} />} />
                 <Bar dataKey="count" radius={4} minPointSize={2} background={{ fill: "var(--muted)", radius: 4 }}>
-                  {s.topIssues.map((c) => (
+                  {issues.map((c) => (
                     <Cell key={c.label} fill={c.count ? (c.label.startsWith("ใบ Voucher") ? "var(--chart-bad)" : "var(--chart-check)") : "transparent"} />
                   ))}
                   <LabelList dataKey="count" content={({ x, y, width, height, value }) => (
@@ -190,6 +195,7 @@ export function DashboardView() {
                 </Bar>
               </BarChart>
             </ChartContainer>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -215,8 +221,9 @@ export function DashboardView() {
           ))}
         </CardContent>
       </Card>
+      </>)}
 
-      <HistoryCard current={{ rows: checked, flagged: s.checkCount }} />
+      {(s.state !== "empty" || hasHistory) && <HistoryCard current={{ rows: checked, flagged: s.checkCount }} />}
     </div>
   );
 }

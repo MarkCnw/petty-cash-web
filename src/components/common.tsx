@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { isSlipCheck } from "@/lib/charges";
 import { isFlag } from "@/lib/normalize";
 
@@ -97,21 +99,38 @@ export function voucherTags(result: VoucherResult): IssueTag[] {
   return tags;
 }
 
-/** compact: แสดงป้ายหลัก 1 อัน + "+N" (ชี้เพื่อดูสาเหตุทั้งหมด) */
+/** compact: แสดงป้ายหลัก 1 อัน + "+N" — กด "+N" เพื่อกางสาเหตุทั้งหมดพร้อมข้อความเต็ม */
 export function Tags({ tags, ok = "ผ่าน", compact = false }: { tags: IssueTag[]; ok?: string; compact?: boolean }) {
+  const [open, setOpen] = useState(false);
   if (!tags.length) return <Pill tone="ok">✓ {ok}</Pill>;
   // ป้ายผิด (✗) ขึ้นก่อนป้ายเตือน (⚠) ส่วน "ไม่พบใบ Voucher" อยู่ท้าย เพราะขึ้นทุกแถวจนกว่าจะตรวจใบ
   const rank = (t: IssueTag) => (t.todo ? 2 : t.tone === "bad" ? 0 : 1);
   const sorted = [...tags].sort((a, b) => rank(a) - rank(b));
+  if (compact && open) {
+    return (
+      <div className="grid gap-1 py-1">
+        {sorted.map((t) => (
+          <div key={t.label} className="flex max-w-80 items-start gap-1.5">
+            <Pill tone={t.tone} className="shrink-0">{t.label}</Pill>
+            <span className="pt-0.5 text-xs leading-5 whitespace-normal text-muted-foreground">{t.text}</span>
+          </div>
+        ))}
+        <button type="button" onClick={() => setOpen(false)} aria-expanded
+          className="w-fit rounded text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">ย่อ</button>
+      </div>
+    );
+  }
   const shown = compact ? sorted.slice(0, 1) : sorted;
   const rest = sorted.length - shown.length;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {shown.map((t) => <Pill key={t.label} tone={t.tone} title={t.text}>{t.label}</Pill>)}
       {rest > 0 && (
-        <Pill tone="neutral" className="cursor-help" title={sorted.slice(1).map((t) => `• ${t.label}: ${t.text}`).join("\n")}>
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false} aria-label={`ดูสาเหตุทั้งหมด ${sorted.length} ข้อ`}
+          title={sorted.slice(1).map((t) => `• ${t.label}: ${t.text}`).join("\n")}
+          className={cn("inline-flex h-6 items-center rounded-full border px-2 text-xs font-medium transition-colors hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-ring", TONES.neutral)}>
           +{rest}
-        </Pill>
+        </button>
       )}
     </div>
   );

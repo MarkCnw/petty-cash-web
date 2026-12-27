@@ -18,7 +18,7 @@ function differences(expected: Record<string, unknown>[], actual: object[]) {
 describe.each([["ข้อมูลผิดปนกัน", mixed], ["ข้อมูลถูกเป็นส่วนใหญ่", tidy]])("ตรงกับ Excel: %s", (_, golden) => {
   const payments = golden.payments as PaymentRow[];
   const vouchers = golden.vouchers as VoucherRow[];
-  const result = validate(payments, vouchers, { ...DEFAULT_SETTINGS, companyAliases: golden.aliases });
+  const result = validate(payments, vouchers, { ...DEFAULT_SETTINGS, companyAliases: golden.aliases, descriptionRates: false, hawbLeadingZero: false, extraChecks: false });
 
   it("Payment List ทุกช่อง", () => {
     expect(differences(golden.expected.payments, result.payments)).toEqual([]);

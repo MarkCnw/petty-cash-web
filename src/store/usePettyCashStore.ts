@@ -6,8 +6,10 @@ import { del, get, set as idbSet } from "idb-keyval";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { readConsol, type ImportResult } from "@/lib/importer";
-import { DEFAULT_SETTINGS } from "@/lib/settings";
-import type { ErrorLogRow, PaymentRow, Settings, VoucherRow } from "@/lib/types";
+import { addPeriod, periodSummary } from "@/lib/period";
+import { DEFAULT_SETTINGS, ERROR_TYPES } from "@/lib/settings";
+import { fillSheetRows } from "@/lib/sheet-row";
+import type { ErrorLogRow, PaymentRow, PeriodSummary, Settings, VoucherRow } from "@/lib/types";
 import { validate } from "@/lib/validator";
 
 export const STORE_KEY = "petty-cash-checker";
@@ -28,6 +30,8 @@ export interface PersistedData {
   errorLog: ErrorLogRow[];
   settings: Settings;
   source: SourceInfo | null;
+  /** สรุปของงวดที่ปิดไปแล้ว เก่า → ใหม่ */
+  history: PeriodSummary[];
 }
 
 export type ValidationResult = ReturnType<typeof validate>;
@@ -48,26 +52,70 @@ export interface PettyCashState extends PersistedData {
   updateVoucher(index: number, patch: Partial<VoucherRow>): void;
   removeVoucher(index: number): void;
   addErrorLog(row: ErrorLogRow): void;
+  /** บันทึกหลายรายการพร้อมกัน (ปุ่มบันทึกทุกปัญหา) */
+  addErrorLogs(rows: ErrorLogRow[]): void;
   insertErrorLog(index: number, row: ErrorLogRow): void;
   updateErrorLog(index: number, patch: Partial<ErrorLogRow>): void;
+  /** แก้หลายรายการด้วยค่าเดียวกัน (ปุ่มปิดเรื่องที่แก้แล้ว) */
+  patchErrorLogs(indexes: number[], patch: Partial<ErrorLogRow>): void;
   removeErrorLog(index: number): void;
+  /** ลบหลายรายการ (ใช้กับปุ่มเลิกทำของการบันทึกทีเดียวหลายรายการ) */
+  removeErrorLogs(indexes: number[]): void;
   updateSettings(patch: Partial<Settings>): void;
-  /** เริ่มงวดใหม่: ล้าง Payment List และ Voucher (เก็บ Error Log และตั้งค่าไว้) */
+  /** เริ่มงวดใหม่: เก็บสรุปงวดเดิมลงประวัติ แล้วล้าง Payment List และ Voucher (เก็บ Error Log และตั้งค่าไว้) */
   startNewPeriod(): void;
+  removeHistory(index: number): void;
+  insertHistory(index: number, row: PeriodSummary): void;
+  /** แทนที่ข้อมูลทั้งหมดด้วยข้อมูลจากไฟล์สำรอง แล้วตรวจใหม่ */
+  restoreData(data: PersistedData): void;
 }
 
-const EMPTY: PersistedData = { payments: [], vouchers: [], errorLog: [], settings: DEFAULT_SETTINGS, source: null };
+const EMPTY: PersistedData = { payments: [], vouchers: [], errorLog: [], settings: DEFAULT_SETTINGS, source: null, history: [] };
 
-const pick = (s: PersistedData): PersistedData => ({
-  payments: s.payments, vouchers: s.vouchers, errorLog: s.errorLog, settings: s.settings, source: s.source,
+export const persistedData = (s: PersistedData): PersistedData => ({
+  payments: s.payments, vouchers: s.vouchers, errorLog: s.errorLog, settings: s.settings, source: s.source, history: s.history,
 });
-const check = (d: PersistedData) => validate(d.payments, d.vouchers, d.settings);
+const check = (d: PersistedData) => validate(d.payments, d.vouchers, d.settings, d.history);
+
+/** ข้อมูลที่โหลดมา (IndexedDB / ไฟล์สำรอง) อาจเป็นรุ่นเก่า: เติมช่องที่ยังไม่มีจาก base */
+const normalize = (saved: Partial<PersistedData>, base: PersistedData): PersistedData => ({
+  ...base,
+  ...saved,
+  payments: fillSheetRows(saved.payments ?? base.payments, saved.source?.headerRow, Boolean(saved.source?.filter)),
+  settings: {
+    ...DEFAULT_SETTINGS,
+    ...saved.settings,
+    // ประเภทที่เพิ่มในรุ่นใหม่ (เช่น Description ผิด) ต้องมีให้เลือกแม้บันทึกไว้ด้วยรุ่นเก่า
+    errorTypes: [...new Set([...ERROR_TYPES, ...(saved.settings?.errorTypes ?? [])])],
+    lengths: { ...DEFAULT_SETTINGS.lengths, ...saved.settings?.lengths },
+  },
+});
+
+// หลายแท็บ: แท็บที่บันทึกแจ้งแท็บอื่นให้โหลดใหม่ ไม่งั้นแท็บที่ถือข้อมูลเก่าจะเขียนทับ
+const channel = typeof window !== "undefined" && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(STORE_KEY) : null;
+/** บันทึกลงเครื่องไม่สำเร็จ (พื้นที่เต็ม / โหมดส่วนตัว): หน้าเว็บต้องบอกผู้ใช้ ไม่งั้นข้อมูลหายตอนปิดเว็บ */
+export const useSaveStatus = create<{ failed: boolean }>()(() => ({ failed: false }));
+
+/** ค่าล่าสุดที่อยู่ใน IndexedDB ตามที่แท็บนี้รู้ — ไม่เปลี่ยนก็ไม่เขียนและไม่แจ้งใคร (กันแจ้งวนไปมา) */
+let stored: string | null = null;
 
 // เซิร์ฟเวอร์ (ตอน Next.js prerender) ไม่มี IndexedDB: ทำเหมือนยังไม่มีข้อมูล
 const hasIdb = () => typeof indexedDB !== "undefined";
 const idbStorage: StateStorage = {
-  getItem: async (name) => (hasIdb() ? ((await get<string>(name)) ?? null) : null),
-  setItem: async (name, value) => { if (hasIdb()) await idbSet(name, value); },
+  getItem: async (name) => (hasIdb() ? (stored = (await get<string>(name)) ?? null) : null),
+  setItem: async (name, value) => {
+    if (!hasIdb() || value === stored) return;
+    stored = value;
+    try {
+      await idbSet(name, value);
+      if (useSaveStatus.getState().failed) useSaveStatus.setState({ failed: false });
+    } catch (error) {
+      stored = null;
+      useSaveStatus.setState({ failed: true });
+      throw error;
+    }
+    channel?.postMessage("changed");
+  },
   removeItem: async (name) => { if (hasIdb()) await del(name); },
 };
 
@@ -78,7 +126,7 @@ export const usePettyCashStore = create<PettyCashState>()(
   persist(
     (set, get): PettyCashState => {
       const commit = (patch: Partial<PersistedData>) => {
-        const next = { ...pick(get()), ...patch };
+        const next = { ...persistedData(get()), ...patch };
         set({ ...patch, results: check(next) });
       };
       return {
@@ -109,32 +157,51 @@ export const usePettyCashStore = create<PettyCashState>()(
         updateVoucher: (index, patch) => commit({ vouchers: replace(get().vouchers, index, patch) }),
         removeVoucher: (index) => commit({ vouchers: get().vouchers.filter((_, i) => i !== index) }),
         addErrorLog: (row) => commit({ errorLog: [...get().errorLog, row] }),
+        addErrorLogs: (rows) => commit({ errorLog: [...get().errorLog, ...rows] }),
         insertErrorLog: (index, row) => commit({ errorLog: get().errorLog.toSpliced(index, 0, row) }),
         updateErrorLog: (index, patch) => commit({ errorLog: replace(get().errorLog, index, patch) }),
+        patchErrorLogs: (indexes, patch) => {
+          const set = new Set(indexes);
+          commit({ errorLog: get().errorLog.map((row, i) => (set.has(i) ? { ...row, ...patch } : row)) });
+        },
         removeErrorLog: (index) => commit({ errorLog: get().errorLog.filter((_, i) => i !== index) }),
+        removeErrorLogs: (indexes) => {
+          const drop = new Set(indexes);
+          commit({ errorLog: get().errorLog.filter((_, i) => !drop.has(i)) });
+        },
         updateSettings: (patch) => commit({ settings: { ...get().settings, ...patch } }),
-        startNewPeriod: () => commit({ payments: [], vouchers: [], source: null }),
+        startNewPeriod: () => {
+          const { payments, vouchers, settings, source, history } = get();
+          const name = source ? [source.fileName, source.filter].filter(Boolean).join(" • ") : "";
+          commit({
+            payments: [],
+            vouchers: [],
+            source: null,
+            history: payments.length ? addPeriod(history, periodSummary(payments, vouchers, settings, name, history)) : history,
+          });
+        },
+        removeHistory: (index) => commit({ history: get().history.filter((_, i) => i !== index) }),
+        insertHistory: (index, row) => commit({ history: get().history.toSpliced(index, 0, row) }),
+        restoreData: (data) => commit(normalize(data, EMPTY)),
       };
     },
     {
       name: STORE_KEY,
       version: 1,
       storage: createJSONStorage(() => idbStorage),
-      partialize: pick,
+      partialize: persistedData,
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<PersistedData>;
-        const data: PersistedData = {
-          ...pick(current),
-          ...saved,
-          settings: {
-            ...DEFAULT_SETTINGS,
-            ...saved.settings,
-            lengths: { ...DEFAULT_SETTINGS.lengths, ...saved.settings?.lengths },
-          },
-        };
+        const data = normalize((persisted ?? {}) as Partial<PersistedData>, persistedData(current));
         return { ...current, ...data, results: check(data) };
       },
-      onRehydrateStorage: () => () => usePettyCashStore.setState({ hydrated: true }),
+      // ตั้งครั้งเดียว: โหลดซ้ำเพราะแท็บอื่นบันทึกต้องไม่เขียนกลับ
+      onRehydrateStorage: () => () => {
+        if (!usePettyCashStore.getState().hydrated) usePettyCashStore.setState({ hydrated: true });
+      },
     },
   ),
 );
+
+if (channel) channel.onmessage = () => void usePettyCashStore.persist.rehydrate();
+/** ปิดช่องสื่อสารระหว่างแท็บ (ใช้ในเทสต์) */
+export const closeSync = () => channel?.close();

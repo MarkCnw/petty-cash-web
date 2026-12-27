@@ -34,11 +34,12 @@ describe("usePettyCashStore", () => {
   it("เพิ่ม / แก้ / ลบใบ Voucher แล้วตรวจใหม่ทันที", async () => {
     const { usePettyCashStore: store } = await openApp();
     store.getState().importConsol(sample(), "consol.xlsx");
-    store.getState().addVoucher({ hawbInput: "100001", consigneeInput: "ALPHA DEMO", costAmountInput: 250, jobInput: "" });
+    store.getState().addVoucher({ hawbInput: "075001", consigneeInput: "ALPHA DEMO", costAmountInput: 250, jobInput: "" });
     let s = store.getState();
-    expect([s.results.payments[0].status, s.results.vouchers[0].costResult]).toEqual(["OK", "✗ Cost Amount ไม่ตรงกัน (Excel ขาด 50.00)"]);
+    expect([s.results.payments[0].status, s.results.vouchers[0].costResult]).toEqual(["ตรวจ", "✗ Cost Amount ไม่ตรงกัน (Excel ขาด 50.00)"]);
     store.getState().updateVoucher(0, { costAmountInput: 200 });
     expect(store.getState().results.vouchers[0].summary).toBe("✓ ตรงทั้งหมด");
+    expect(store.getState().results.payments[0].status).toBe("OK");
     store.getState().removeVoucher(0);
     s = store.getState();
     expect([s.vouchers.length, s.results.payments[0].status]).toEqual([0, "ตรวจ"]);
@@ -47,8 +48,8 @@ describe("usePettyCashStore", () => {
   it("แก้ตั้งค่าแล้วตรวจใหม่", async () => {
     const { usePettyCashStore: store } = await openApp();
     store.getState().importConsol(sample(), "consol.xlsx");
-    expect(store.getState().results.payments[5].amountCheck).toBe("⚠ ยอดไม่มาตรฐาน");
-    store.getState().updateSettings({ standardRates: [...store.getState().settings.standardRates, 275] });
+    expect(store.getState().results.payments[5].amountCheck).toMatch(/^⚠ ยอดไม่ตรงประเภท/);
+    store.getState().updateSettings({ descriptionRates: false, standardRates: [...store.getState().settings.standardRates, 275] });
     expect(store.getState().results.payments[5].amountCheck).toBe("✓");
   });
 
@@ -63,13 +64,13 @@ describe("usePettyCashStore", () => {
     const { usePettyCashStore: store } = await openApp();
     store.getState().importConsol(sample(), "consol.xlsx");
     const log: ErrorLogRow = {
-      foundDate: "2026-12-14", batchName: "ธ.ค. 2026", hawb: "BKKA26100004", errorType: "Job # ผิด", detail: "",
+      foundDate: "2026-12-14", batchName: "ธ.ค. 2026", hawb: "BKKA26075004", errorType: "Job # ผิด", detail: "",
       notifiedDate: "2026-12-14", resolvedDate: "", rejectRounds: 1, period: "หลัง",
     };
     store.getState().addErrorLog(log);
     store.getState().updateErrorLog(0, { resolvedDate: "2026-12-16" });
     expect(store.getState().errorLog[0].resolvedDate).toBe("2026-12-16");
-    store.getState().addVoucher({ hawbInput: "100001", consigneeInput: "", costAmountInput: 200, jobInput: "" });
+    store.getState().addVoucher({ hawbInput: "075001", consigneeInput: "", costAmountInput: 200, jobInput: "" });
     store.getState().startNewPeriod();
     const s = store.getState();
     expect([s.payments.length, s.vouchers.length, s.source, s.errorLog.length, s.results.payments.length]).toEqual([0, 0, null, 1, 0]);
@@ -82,17 +83,18 @@ describe("usePettyCashStore", () => {
     const { STORE_KEY } = first;
     let store = first.usePettyCashStore;
     store.getState().importConsol(sample(), "consol.xlsx");
-    store.getState().addVoucher({ hawbInput: "100001", consigneeInput: "ALPHA DEMO", costAmountInput: 200, jobInput: "" });
-    store.getState().updateSettings({ hawbPrefix: "BKKA27" });
+    store.getState().addVoucher({ hawbInput: "075001", consigneeInput: "ALPHA DEMO", costAmountInput: 200, jobInput: "" });
+    // ข้อมูลตัวอย่างเป็นปี 26 จึงปิดกฎเลขขึ้นต้น ไม่งั้นรหัส BKKA27 จะทำให้ทุกแถวขึ้น ✗
+    store.getState().updateSettings({ hawbPrefix: "BKKA27", hawbLeadingZero: false });
     const { get } = await import("idb-keyval");
     await vi.waitFor(async () => expect(await get(STORE_KEY)).toContain("BKKA27"));
     const saved = JSON.parse((await get<string>(STORE_KEY))!);
-    expect(Object.keys(saved.state).sort()).toEqual(["errorLog", "payments", "settings", "source", "vouchers"]);
+    expect(Object.keys(saved.state).sort()).toEqual(["errorLog", "history", "payments", "settings", "source", "vouchers"]);
 
     ({ usePettyCashStore: store } = await openApp());
     const s = store.getState();
     expect([s.payments.length, s.vouchers.length, s.settings.hawbPrefix, s.source?.fileName]).toEqual([8, 1, "BKKA27", "consol.xlsx"]);
-    expect(s.settings.lengths.bkka).toBe(12);
+    expect([s.settings.lengths.bkka, s.settings.hawbLeadingZero]).toEqual([12, false]);
     expect(s.results.payments[0].status).toBe("OK");
   });
 
@@ -124,9 +126,22 @@ describe("นำเข้าแบบกรองงวด และบันท
     const { usePettyCashStore: store } = await openApp();
     store.getState().importConsol(sample(), "consol.xlsx");
     store.getState().addVouchers([
-      { hawbInput: "100001", consigneeInput: "", costAmountInput: 200, jobInput: "" },
-      { hawbInput: "100002", consigneeInput: "", costAmountInput: 321, jobInput: "" },
+      { hawbInput: "075001", consigneeInput: "", costAmountInput: 200, jobInput: "" },
+      { hawbInput: "075002", consigneeInput: "", costAmountInput: 321, jobInput: "" },
     ]);
     expect(store.getState().results.payments.slice(0, 2).map((r) => r.voucherMatch)).toEqual(["✓", "✓"]);
+  });
+  it("Error Log ทีละหลายรายการ: บันทึก / ปิดเรื่อง / เลิกทำ", async () => {
+    const { usePettyCashStore: store } = await openApp();
+    const row = (hawb: string): ErrorLogRow => ({
+      foundDate: "2026-12-20", batchName: "", hawb, errorType: "อื่นๆ", detail: "", notifiedDate: "2026-12-20", resolvedDate: "", rejectRounds: null, period: "หลัง",
+    });
+    store.getState().addErrorLog(row("A"));
+    store.getState().addErrorLogs([row("B"), row("C"), row("D")]);
+    expect(store.getState().errorLog.map((e) => e.hawb)).toEqual(["A", "B", "C", "D"]);
+    store.getState().patchErrorLogs([1, 3], { resolvedDate: "2026-12-21" });
+    expect(store.getState().errorLog.map((e) => e.resolvedDate)).toEqual(["", "2026-12-21", "", "2026-12-21"]);
+    store.getState().removeErrorLogs([1, 2, 3]);
+    expect(store.getState().errorLog.map((e) => e.hawb)).toEqual(["A"]);
   });
 });

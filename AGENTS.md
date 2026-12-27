@@ -15,3 +15,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Deploy ทุกครั้งที่แก้เว็บ (คำสั่งจากเจ้าของโปรเจค)
+
+ทุกครั้งที่แก้โค้ดเว็บนี้ ต้องดีพลอยขึ้นเว็บจริง (Production) ทันที **ไม่ต้องถามก่อน** และไม่ต้องถามว่าจะ Preview หรือ Production
+
+1. รัน `npm test` และ `npm run build` ให้ผ่าน
+2. ดีพลอย: `npx vercel@latest deploy --prod --yes --scope markcnws-projects`
+3. เปิด https://petty-cash-web-gules.vercel.app เช็คว่าเวอร์ชันใหม่ขึ้นแล้ว
+
+ทีม Vercel: markcnws-projects • โปรเจค: petty-cash-web

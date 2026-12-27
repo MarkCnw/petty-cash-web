@@ -3,7 +3,11 @@
  * หาแถวหัวตารางเอง (แถวที่มีคำว่า HAWB หรือ Cost Amount) แล้วจับคอลัมน์จากชื่อหัว
  */
 import * as XLSX from "xlsx";
+import { dateKey } from "./dates";
+import { sameAmount, formatAmount } from "./normalize";
 import type { PaymentRow } from "./types";
+
+export { dateKey };
 
 /** จำนวนแถวที่แม่แบบ Excel รองรับ (แถว 5–2004) */
 export const MAX_ROWS = 2000;
@@ -80,7 +84,9 @@ function toCode(value: unknown, cell: XLSX.CellObject | undefined): string {
   const format = cell?.z;
   if (cell && typeof format === "string" && format !== "General") {
     try {
-      return XLSX.utils.format_cell({ ...cell, w: undefined }).trim();
+      const shown = XLSX.utils.format_cell({ ...cell, w: undefined }).trim();
+      // เลขยาว (MAWB) ในช่องแคบถูกย่อเป็น 2.18E+10 ต้องใช้เลขเต็ม
+      if (!/\dE\+\d/i.test(shown)) return shown;
     } catch {
       /* ใช้ค่าดิบด้านล่าง */
     }
@@ -158,10 +164,16 @@ function readGrid(grid: unknown[][], { name, sheetNames, date1904, origin, cellA
   const body = grid.slice(header.index + 1);
   let end = body.length;
   let summaries = 0;
+  let fileTotal: number | null = null;
   for (;;) {
     const last = body[end - 1] ?? [];
     if (end > 0 && blank(last)) end--;
-    else if (end > 0 && summaryRow(last)) { end--; summaries++; }
+    else if (end > 0 && summaryRow(last)) {
+      const n = toNumber(last[map.get("costAmount")!]);
+      if (n !== null && !Number.isNaN(n)) fileTotal = n; // แถวบนสุดของกลุ่มสรุป = ยอดรวมของตาราง
+      end--;
+      summaries++;
+    }
     else break;
   }
   if (end === 0) throw new ImportError(`ชีต "${name}" (หัวตารางแถว ${headerRow}) ยังไม่มีข้อมูลรายการ`);
@@ -180,8 +192,10 @@ function readGrid(grid: unknown[][], { name, sheetNames, date1904, origin, cellA
         const n = toNumber(value);
         if (Number.isNaN(n)) badNumbers.set(field, (badNumbers.get(field) ?? 0) + 1);
         row[field] = Number.isNaN(n) ? null : n;
+        if (field === "costAmount" && Number.isNaN(n)) row.costRaw = toText(value).slice(0, 40);
       } else row[field] = toText(value);
     }
+    row.sheetRow = headerRow + 1 + i;
     return row as unknown as PaymentRow;
   });
 
@@ -191,6 +205,15 @@ function readGrid(grid: unknown[][], { name, sheetNames, date1904, origin, cellA
   for (const [field, count] of badNumbers)
     warnings.push(`คอลัมน์ ${FIELDS.find(([f]) => f === field)![2]} มีค่าที่ไม่ใช่ตัวเลข ${count} แถว (ถือเป็นช่องว่าง)`);
   if (summaries) warnings.push(`ตัดแถวสรุปยอดท้ายตาราง ${summaries} แถว`);
+  if (fileTotal !== null) {
+    const costs = rows.map((r) => r.costAmount ?? 0);
+    const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+    const total = sum(costs);
+    const fits = [total, sum(costs.filter((c) => c < 0)), sum(costs.filter((c) => c > 0))].some((n) => sameAmount(Math.abs(n), Math.abs(fileTotal!)));
+    if (!fits) warnings.push(`ยอดรวมท้ายไฟล์ ${formatAmount(fileTotal)} ไม่เท่ากับผลรวมทุกแถว ${formatAmount(total)}`);
+  }
+  const alike = sheetNames.filter((n) => n !== name && /payment\s*list/i.test(n));
+  if (alike.length) warnings.push(`ไฟล์นี้มีชีต ${alike.join(", ")} ด้วย ดูว่าเลือกชีตถูกไหม (กำลังใช้ "${name}")`);
   if (rows.length > MAX_ROWS)
     warnings.push(`มี ${rows.length.toLocaleString()} แถว เกิน ${MAX_ROWS.toLocaleString()} แถวที่แม่แบบ Excel รองรับ`);
 
@@ -314,21 +337,6 @@ export function parsePastedExcelText(text: string): ImportResult {
 }
 
 // ---------- กรองงวดก่อนนำเข้า (ไฟล์สะสมหลายพันแถว) ----------
-
-const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-
-/** วันที่ข้อความ → ตัวเลขเรียงได้ (YYYYMMDD) รองรับ 08/12/2026, 8/Dec/26, 8-Dec-2026, 2026-12-08 */
-export function dateKey(text: string): number | null {
-  const t = text.trim();
-  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
-  if (m) return +m[1] * 10000 + +m[2] * 100 + +m[3];
-  m = /^(\d{1,2})[/\-. ](\d{1,2}|[A-Za-z]{3,})[/\-. ](\d{2}|\d{4})$/.exec(t);
-  if (!m) return null;
-  const month = /^\d+$/.test(m[2]) ? +m[2] : MONTHS[m[2].slice(0, 3).toLowerCase()];
-  if (!month || month > 12) return null;
-  const year = m[3].length === 2 ? 2000 + +m[3] : +m[3];
-  return year * 10000 + month * 100 + +m[1];
-}
 
 export interface Facet {
   value: string;

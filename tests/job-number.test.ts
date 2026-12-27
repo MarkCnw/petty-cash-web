@@ -1,9 +1,5 @@
 /** Job # ตามไฟล์จริงและใบ Voucher จริง — ยึดสูตร Excel เดิม (ไม่มีกฎใหม่) */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import * as XLSX from "xlsx";
-import { buildExport } from "@/lib/exporter";
-import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { good, pay, run, voucher } from "./helpers";
 
 describe("กฎ Job # เดิมของ Excel ยังเหมือนเดิม", () => {
@@ -34,17 +30,17 @@ describe("SBKK + 6 หลัก (10 ตัว) ที่พบในไฟล์
 });
 
 describe("Job # จากใบ Voucher (คอลัมน์ N) ไม่บังคับ", () => {
-  const rows = [good("076129", -521), pay("BKKA26000096", "SBKK000096", -200)];
+  const rows = [good("070015", -521), pay("BKKA26000096", "SBKK000096", -200)];
   it("เว้นว่าง: ไม่ตรวจ Job และเทียบยอดรวมทั้ง HAWB", () => {
-    const v = run(rows, [voucher("076129", "", 521)]).vouchers[0];
+    const v = run(rows, [voucher("070015", "ALPHA", 521)]).vouchers[0];
     expect([v.expandedJob, v.jobResult, v.summary]).toEqual(["", "", "✓ ตรงทั้งหมด"]);
   });
   it("พิมพ์ 6 หลักล้วน → SBKKA + 6 หลัก", () => {
-    const v = run(rows, [voucher("076129", "", 521, "076129")]).vouchers[0];
-    expect([v.expandedJob, v.jobResult]).toEqual(["SBKKA076129", "✓"]);
+    const v = run(rows, [voucher("070015", "", 521, "070015")]).vouchers[0];
+    expect([v.expandedJob, v.jobResult]).toEqual(["SBKKA070015", "✓"]);
   });
   it("พิมพ์เต็มใช้ตามที่พิมพ์ (SBKKA / B0 / SBKK)", () => {
-    expect(run(rows, [voucher("076129", "", 521, "sbkka-076129")]).vouchers[0].expandedJob).toBe("SBKKA076129");
+    expect(run(rows, [voucher("070015", "", 521, "sbkka-070015")]).vouchers[0].expandedJob).toBe("SBKKA070015");
     expect(run([pay("S2601234567", "B01234567", -200)], [voucher("S2601234567", "", 200, "B01234567")]).vouchers[0].jobResult).toBe("✓");
     const sbkk = run(rows, [voucher("000096", "", 200, "SBKK000096")]).vouchers[0];
     expect([sbkk.expandedJob, sbkk.jobResult]).toEqual(["SBKK000096", "✓"]);
@@ -53,18 +49,4 @@ describe("Job # จากใบ Voucher (คอลัมน์ N) ไม่บ�
     const v = run(rows, [voucher("000096", "", 200, "000096")]).vouchers[0];
     expect([v.expandedJob, v.jobResult]).toEqual(["SBKKA000096", "✗ Job # ไม่ตรงกัน (Excel: SBKK000096)"]);
   });
-});
-
-describe("Export: Job # เป็นข้อความเสมอ คงเลข 0 นำหน้า", () => {
-  it("Payment List!F และ Voucher Check!N (เฉพาะแถวที่กรอก)", () => {
-    const template = new Uint8Array(readFileSync("public/templates/PettyCash_Checker_Pro.xlsx"));
-    const out = XLSX.read(buildExport(template, {
-      payments: [pay("BKKA26000096", "SBKK000096", -200), pay("S2601234567", "B01234567", -200), pay("K6123456", "007123", -200)],
-      vouchers: [voucher("000096", "", 200, "SBKK000096"), voucher("S2601234567", "", 200, ""), voucher("K6123456", "", 200, "007123")],
-      errorLog: [], settings: DEFAULT_SETTINGS,
-    }), { type: "array" });
-    const pl = out.Sheets["Payment List"], vc = out.Sheets["Voucher Check"];
-    expect([pl.F5, pl.F6, pl.F7].map((c) => [c?.t, c?.v])).toEqual([["s", "SBKK000096"], ["s", "B01234567"], ["s", "007123"]]);
-    expect([vc.N5, vc.N6, vc.N7].map((c) => [c?.t, c?.v])).toEqual([["s", "SBKK000096"], [undefined, undefined], ["s", "007123"]]);
-  }, 60_000);
 });

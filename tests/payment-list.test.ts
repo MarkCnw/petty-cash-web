@@ -24,13 +24,14 @@ describe("ชนิดและรูปแบบ HAWB", () => {
   it.each([
     ["BKKA26075877", "BKKA", "✓"],
     ["BKKA2607587", "BKKA", "✗ รูปแบบผิด (ยาว 11 ตัว)"],
-    ["BKKA2607587X", "BKKA", "✗ รูปแบบผิด (ยาว 12 ตัว)"],
+    ["BKKA2607587X", "BKKA", "✗ รูปแบบผิด (มีตัวอักษร X ปนในตัวเลข)"],
     ["S2601234567", "S", "✓ (แบบ S)"],
     ["S26012345", "S", "✗ รูปแบบ S ผิด (ยาว 9 ตัว)"],
-    ["217-94247226", "MAWB", "✓ (MAWB)"],
+    ["217-90000002", "MAWB", "✓ (MAWB)"],
     ["BKK12345678", "BKK", "– ตรวจเอง (BKK)"],
     ["BKK123", "BKK", "⚠ BKK ความยาวผิดปกติ (6 ตัว)"],
-    ["XYZ1", "อื่นๆ", "– ตรวจเอง"],
+    ["KTH2612345", "อื่นๆ", "– ตรวจเอง"],
+    ["XYZ1", "อื่นๆ", "⚠ HAWB ขึ้นต้นไม่ตรงแบบที่รู้จัก"],
   ])("%s", (hawb, type, format) => {
     const r = first([pay(hawb, "SBKKA075877", -200)]);
     expect([r.hawbType, r.hawbFormat]).toEqual([type, format]);
@@ -55,7 +56,7 @@ describe("Job # และการจับคู่", () => {
   it("6 หลักท้ายต้องตรง", () => {
     expect(first([pay("BKKA26075877", "SBKKA075878", -200)]).hawbJobMatch).toBe("✗ HAWB ไม่ตรงกับ Job # …075877 ≠ …075878");
     expect(first([pay("BKKA26075877", "B01234567", -200)]).hawbJobMatch).toBe("⚠ BKKA แต่ Job # ไม่ใช่ SBKKA");
-    expect(first([pay("21794247226", "SBKKA000001", -200)]).hawbJobMatch).toBe("– MAWB ไม่จับคู่");
+    expect(first([pay("21790000002", "SBKKA000001", -200)]).hawbJobMatch).toBe("– MAWB ไม่จับคู่");
   });
 });
 
@@ -70,22 +71,24 @@ describe("ขัดแย้ง / ซ้ำ / ยอด", () => {
   });
   it("MAWB ใช้หลาย Job ได้ แต่ Consol # ต้องเดียวกัน", () => {
     const rows = (a: string, b: string) => [
-      pay("21794247226", "SBKKA000001", -200, { consolNo: a }),
-      pay("21794247226", "SBKKA000002", -200, { consolNo: b }),
+      pay("21790000002", "SBKKA000001", -200, { consolNo: a }),
+      pay("21790000002", "SBKKA000002", -200, { consolNo: b }),
     ];
     expect(first(rows("C1", "C1")).conflictCheck).toBe("✓");
     expect(first(rows("C1", "")).conflictCheck).toBe("✓");
     expect(first(rows("C1", "C2")).conflictCheck).toBe("⚠ MAWB เดียวกัน Consol # ต่างกัน");
   });
-  it("ซ้ำเมื่อเหมือนกันครบ 4 ช่องเท่านั้น", () => {
-    expect(first([good("000001"), good("000001")]).duplicateCheck).toBe("⚠ พบ HAWB ซ้ำ 2 แถว");
-    expect(first([good("000001"), good("000001", -200, { description: "OT" })]).duplicateCheck).toBe("✓");
-    expect(first([good("000001"), good("000001", -321)]).duplicateCheck).toBe("✓");
+  it("HAWB หนึ่งเลขต้องมีแถวเดียว แม้ยอดหรือ Description ต่างกัน (สูตร Excel นับเฉพาะที่เหมือนกันครบ 4 ช่อง)", () => {
+    const excel = { extraChecks: false };
+    const second = [good("000001"), good("000001", -200, { description: "OT" }), good("000001", -321)];
+    expect(second.map((r) => first([good("000001"), r]).duplicateCheck)).toEqual(Array(3).fill("⚠ พบ HAWB ซ้ำ 2 แถว"));
+    expect(second.map((r) => first([good("000001"), r], [], excel).duplicateCheck)).toEqual(["⚠ พบ HAWB ซ้ำ 2 แถว", "✓", "✓"]);
   });
   it("ยอดมาตรฐาน", () => {
-    expect(first([good("000001", -471)]).amountCheck).toBe("✓");
-    expect(first([good("000001", -999)]).amountCheck).toBe("⚠ ยอดไม่มาตรฐาน");
-    expect(first([good("000001", 0)]).amountCheck).toBe("– รายการรับเงิน");
+    expect(first([good("000001", -471, { description: "Freight" })]).amountCheck).toBe("✓");
+    expect(first([good("000001", -999, { description: "Freight" })]).amountCheck).toBe("⚠ ยอดไม่มาตรฐาน");
+    expect(first([good("000001", 0)]).amountCheck).toBe("✗ ยอดเงินเป็น 0");
+    expect(first([good("000001", 0)], [], { extraChecks: false }).amountCheck).toBe("– รายการรับเงิน");
   });
 });
 
@@ -96,20 +99,22 @@ describe("ใบ Voucher / ยอดคงเหลือ / สถานะ", ()
     expect(r.status).toBe("ตรวจ");
   });
   it("มีใบครบ = OK", () => {
-    expect(first([good("000001")], [voucher("000001")]).status).toBe("OK");
+    expect(first([good("000001")], [voucher("000001", "ALPHA", 200)]).status).toBe("OK");
+    expect(first([good("000001")], [voucher("000001")]).paperCheck).toBe("⚠ ใบกระดาษ: ยังไม่ได้กรอกตามใบ: ชื่อบริษัท, ยอดเงิน");
   });
   it("ยอดคงเหลือต่อเนื่อง", () => {
     const rows = [pay("", "", 1000, { balanceAmount: 1000 }), good("000001", -200, { balanceAmount: 800 }), good("000002", -200, { balanceAmount: 700 })];
-    const r = run(rows, [voucher("000001"), voucher("000002")]).payments;
+    const r = run(rows, [voucher("000001", "ALPHA", 200), voucher("000002", "ALPHA", 200)]).payments;
     expect(r.map((x) => x.balanceCheck)).toEqual(["–", "✓", "✗ ไม่ต่อเนื่อง (ควรเป็น 600.00)"]);
     expect(r.map((x) => x.status)).toEqual(["OK", "OK", "ตรวจ"]);
   });
   it("แถวว่างไม่มีสถานะ", () => {
-    expect(first([pay("", "", null)]).status).toBe("");
+    expect(first([pay("", "", null, { consignee: "", description: "" })]).status).toBe("");
+    expect(first([pay("", "", null)]).amountCheck).toBe("✗ ไม่มีทั้ง HAWB และยอดเงิน");
   });
   it("รับ 2,000 แถวได้เร็ว", () => {
-    const rows = Array.from({ length: 2000 }, (_, i) => good(String(100000 + i)));
-    const vouchers = rows.map((_, i) => voucher(String(100000 + i), "ALPHA", 200));
+    const rows = Array.from({ length: 2000 }, (_, i) => good(String(70000 + i).padStart(6, "0")));
+    const vouchers = rows.map((_, i) => voucher(String(70000 + i).padStart(6, "0"), "ALPHA", 200));
     const started = performance.now();
     expect(run(rows, vouchers).payments.every((r) => r.status === "OK")).toBe(true);
     expect(performance.now() - started).toBeLessThan(2000);

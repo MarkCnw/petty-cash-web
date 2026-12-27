@@ -3,18 +3,17 @@
 import { Plus, RotateCcw, Trash2, TriangleAlert, X } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { BackupCard, downloadBackup } from "@/components/backup-card";
 import { PageHeader } from "@/components/common";
-import { ExportButton } from "@/components/export-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseAmount } from "@/lib/error-log";
-import { LIMITS } from "@/lib/exporter";
 import { MANUAL_HAWB_KINDS } from "@/lib/hawb-kinds";
 import { stripCompany } from "@/lib/normalize";
-import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { DEFAULT_SETTINGS, LIMITS } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
 import { usePettyCashStore } from "@/store/usePettyCashStore";
 
@@ -45,6 +44,7 @@ export function SettingsView() {
   const updateSettings = usePettyCashStore((s) => s.updateSettings);
   const startNewPeriod = usePettyCashStore((s) => s.startNewPeriod);
   const [rate, setRate] = useState("");
+  const [kind, setKind] = useState("");
   const [alias, setAlias] = useState({ from: "", to: "" });
   const [resetStep, setResetStep] = useState<1 | 2>(1);
   const [confirmText, setConfirmText] = useState("");
@@ -57,6 +57,15 @@ export function SettingsView() {
     if (settings.standardRates.length >= LIMITS.standardRates) { toast.error(`ใส่ได้สูงสุด ${LIMITS.standardRates} อัตรา (ตามแม่แบบ Excel)`); return; }
     updateSettings({ standardRates: [...settings.standardRates, value].sort((a, b) => a - b) });
     setRate("");
+  }
+
+  function addKind(e: FormEvent) {
+    e.preventDefault();
+    const value = kind.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (value.length < 2 || !/[A-Z]/.test(value)) { toast.error("ใส่รหัสขึ้นต้นอย่างน้อย 2 ตัว และต้องมีตัวอักษร เช่น HIF"); return; }
+    if (value.startsWith("BKKA") || "BKKA".startsWith(value)) { toast.error("เลขแบบ BKKA ระบบตรวจให้อยู่แล้ว เพิ่มไม่ได้"); return; }
+    if (!settings.hawbKinds?.includes(value)) updateSettings({ hawbKinds: [...(settings.hawbKinds ?? []), value] });
+    setKind("");
   }
 
   function addAlias(e: FormEvent) {
@@ -81,7 +90,7 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Settings" description="แก้แล้วระบบตรวจใหม่ทันที • ค่าเหล่านี้ถูกเขียนลงชีต ตั้งค่า ตอน Export ด้วย" />
+      <PageHeader title="Settings" description="แก้แล้วระบบตรวจใหม่ทันที • ตรวจตาม Description อัตโนมัติ: ใบเสร็จละ Customs 200, OT 200 หรือ 150, DG 321 (รวมกันและหลายใบได้)" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Section step={1} title="รหัสนำหน้า HAWB" description="ใช้เติม HAWB เมื่อพิมพ์ 6 หลักแล้วไม่พบในไฟล์ Consol">
           <div className="grid gap-1.5">
@@ -90,6 +99,30 @@ export function SettingsView() {
               onChange={(e) => updateSettings({ hawbPrefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })} />
             <p className="text-xs text-muted-foreground tabular-nums">ตัวอย่าง: พิมพ์ 075877 → {settings.hawbPrefix}075877</p>
           </div>
+          <label className="flex items-start gap-2.5 text-sm">
+            <input type="checkbox" checked={settings.hawbLeadingZero !== false} className="mt-0.5 size-4 accent-primary"
+              onChange={(e) => updateSettings({ hawbLeadingZero: e.target.checked })} />
+            <span className="tabular-nums">HAWB แบบ BKKA ต้องขึ้นต้นด้วย <span className="font-semibold">{settings.hawbPrefix}0</span>
+              <span className="block text-xs text-muted-foreground">เลขอื่นขึ้น ✗ HAWB ผิด • ขึ้นปีใหม่ให้เปลี่ยนรหัสนำหน้า เช่น BKKA27 ระบบจะตรวจเป็น BKKA270 ให้เอง</span>
+            </span>
+          </label>
+          {!/^BKKA\d{2}$/.test(settings.hawbPrefix) && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">⚠ รหัสนำหน้าควรเป็น BKKA ตามด้วยปี 2 หลัก เช่น BKKA26 ตอนนี้ระบบจึงไม่ตรวจเลขขึ้นต้นของ HAWB</p>
+          )}
+          <label className="flex items-start gap-2.5 text-sm">
+            <input type="checkbox" checked={Boolean(settings.hawbPrevYear)} className="mt-0.5 size-4 accent-primary"
+              onChange={(e) => updateSettings({ hawbPrevYear: e.target.checked })} />
+            <span>รับ HAWB ของปีก่อนหน้าด้วย
+              <span className="block text-xs text-muted-foreground">ใช้ช่วงต้นปีที่ยังมีเลขปีเดิมค้างอยู่ พอไม่มีแล้วให้ปิด</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2.5 text-sm">
+            <input type="checkbox" checked={settings.extraChecks !== false} className="mt-0.5 size-4 accent-primary"
+              onChange={(e) => updateSettings({ extraChecks: e.target.checked })} />
+            <span>ตรวจเพิ่มจากสูตร Excel <span className="font-semibold">(ควรเปิดไว้)</span>
+              <span className="block text-xs text-muted-foreground">ยอดว่างหรือเป็นบวก, Net Paid, ชื่อบริษัท, วันที่, เลข MAWB, HAWB ที่ขึ้นต้นผิด, ลงซ้ำแต่ยอดต่างกัน, เบิกซ้ำข้ามงวด และใบที่ไม่ตรงกับไฟล์</span>
+            </span>
+          </label>
           <details className="rounded-lg border border-border px-3 py-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground">ความยาวรูปแบบเลข (ขั้นสูง)</summary>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -107,7 +140,17 @@ export function SettingsView() {
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {MANUAL_HAWB_KINDS.map((k) => <li key={k.prefix} title={k.label} className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">{k.prefix}</li>)}
               <li className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">BKK… (ไม่มี A)</li>
+              {(settings.hawbKinds ?? []).map((k) => (
+                <li key={k} className="flex items-center gap-0.5 rounded-md border border-brand/40 bg-brand/10 pr-0.5 pl-2 text-xs font-medium tabular-nums">{k}…
+                  <Button size="icon-xs" variant="ghost" aria-label={`ลบรหัส ${k}`} onClick={() => updateSettings({ hawbKinds: settings.hawbKinds?.filter((x) => x !== k) })}><X /></Button>
+                </li>
+              ))}
             </ul>
+            <form onSubmit={addKind} className="mt-3 flex flex-wrap items-center gap-2">
+              <Input value={kind} onChange={(e) => setKind(e.target.value)} maxLength={8} placeholder="รหัสขึ้นต้นใหม่" className="h-8 w-40 uppercase" aria-label="รหัสขึ้นต้น HAWB ใหม่" />
+              <Button type="submit" size="sm" variant="outline"><Plus />เพิ่มรหัส</Button>
+              <span className="text-xs text-muted-foreground">เลขที่ขึ้นต้นนอกรายการนี้ ระบบจะเตือนว่าไม่รู้จัก</span>
+            </form>
           </details>
         </Section>
 
@@ -132,11 +175,11 @@ export function SettingsView() {
           description="ชื่อเรียกอื่นของลูกค้า ให้ถือว่าเป็นบริษัทเดียวกันตอนเทียบ Consignee (ไม่สนตัวพิมพ์, CO.,LTD., LIMITED และช่องว่าง)">
           <form onSubmit={addAlias} className="flex flex-wrap items-end gap-2">
             <label className="grid flex-1 gap-1 text-xs text-muted-foreground">ชื่อที่พบ (ในใบหรือใน Excel)
-              <Input value={alias.from} onChange={(e) => setAlias({ ...alias, from: e.target.value })} placeholder="เช่น HANA MICROELECTRONICS CO., LTD." className="h-9 min-w-56" />
+              <Input value={alias.from} onChange={(e) => setAlias({ ...alias, from: e.target.value })} placeholder="เช่น ALPHA DEMO CO., LTD." className="h-9 min-w-56" />
             </label>
             <span className="pb-2 text-faint">→</span>
             <label className="grid flex-1 gap-1 text-xs text-muted-foreground">ให้ถือว่าเป็นชื่อ
-              <Input value={alias.to} onChange={(e) => setAlias({ ...alias, to: e.target.value })} placeholder="เช่น HANA" className="h-9 min-w-56" />
+              <Input value={alias.to} onChange={(e) => setAlias({ ...alias, to: e.target.value })} placeholder="เช่น ALPHA DEMO" className="h-9 min-w-56" />
             </label>
             <Button type="submit" variant="outline" className="h-9"><Plus />เพิ่ม</Button>
           </form>
@@ -157,12 +200,14 @@ export function SettingsView() {
           ) : <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">ยังไม่มีชื่อในตาราง</p>}
         </Section>
 
+        <BackupCard />
+
         <Card className="border-rose-300 bg-rose-50/40 lg:col-span-2 dark:border-rose-500/30 dark:bg-rose-500/[0.04]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-400"><TriangleAlert className="size-4" />Danger Zone — เริ่มงวดใหม่</CardTitle>
             <CardDescription className="text-xs leading-5">
               ล้างเฉพาะข้อมูลการตรวจงวดนี้ — ล้าง Payment List (<span className="tabular-nums">{paymentCount.toLocaleString()}</span> แถว) และใบ Voucher (<span className="tabular-nums">{voucherCount.toLocaleString()}</span> ใบ) •
-              เก็บ Error Log (<span className="tabular-nums">{errorLogCount.toLocaleString()}</span> รายการ) และตั้งค่าไว้
+              เก็บ Error Log (<span className="tabular-nums">{errorLogCount.toLocaleString()}</span> รายการ) และตั้งค่าไว้ • ตัวเลขสรุปของงวดนี้จะเก็บไว้ในประวัติรายงวดที่หน้า Dashboard
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -173,16 +218,16 @@ export function SettingsView() {
                   <>
                     <DialogHeader>
                       <DialogTitle>ล้างข้อมูลเริ่มงวดใหม่? (ขั้นที่ 1/2)</DialogTitle>
-                      <DialogDescription>ข้อมูลต่อไปนี้จะถูกลบออกจากเครื่องนี้ และกู้คืนไม่ได้</DialogDescription>
+                      <DialogDescription>แถวและใบต่อไปนี้จะถูกลบออกจากเครื่องนี้ ถ้าไม่ได้ดาวน์โหลดไฟล์สำรองไว้จะกู้คืนไม่ได้</DialogDescription>
                     </DialogHeader>
                     <ul className="space-y-1.5 rounded-lg border border-border bg-muted/50 p-3 text-sm">
                       <li className="flex justify-between"><span>Payment List</span><span className="font-medium text-rose-600 tabular-nums dark:text-rose-400">ลบ {paymentCount.toLocaleString()} แถว</span></li>
                       <li className="flex justify-between"><span>ใบ Voucher</span><span className="font-medium text-rose-600 tabular-nums dark:text-rose-400">ลบ {voucherCount.toLocaleString()} ใบ</span></li>
                       <li className="flex justify-between"><span>Error Log และตั้งค่า</span><span className="font-medium text-emerald-600 dark:text-emerald-400">เก็บไว้</span></li>
+                      <li className="flex justify-between"><span>สรุปตัวเลขของงวดนี้</span><span className="font-medium text-emerald-600 dark:text-emerald-400">เก็บลงประวัติ</span></li>
                     </ul>
-                    <p className="text-sm text-muted-foreground">แนะนำให้ Export Excel เก็บไว้ก่อน</p>
                     <DialogFooter>
-                      <ExportButton variant="outline" />
+                      <Button variant="outline" onClick={downloadBackup}>ดาวน์โหลดไฟล์สำรองก่อน</Button>
                       <Button variant="destructive" onClick={() => setResetStep(2)}>ดำเนินการต่อ</Button>
                     </DialogFooter>
                   </>

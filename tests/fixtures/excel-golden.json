@@ -438,7 +438,7 @@
    "payTo": "Demo",
    "description": "Customs",
    "consignee": "ALPHA DEMO LIMITED",
-   "hawbRaw": "217-94247226",
+   "hawbRaw": "217-90000002",
    "jobRaw": "B01000002",
    "flightNo": "",
    "consolNo": "C1",
@@ -672,7 +672,7 @@
    "payTo": "Demo",
    "description": "OT",
    "consignee": "Alpha Demo Co.,Ltd.",
-   "hawbRaw": "217-94247226",
+   "hawbRaw": "217-90000002",
    "jobRaw": "SBKKA000005",
    "flightNo": "",
    "consolNo": "C1",
@@ -789,7 +789,7 @@
    "payTo": "Demo",
    "description": "customs",
    "consignee": "",
-   "hawbRaw": "217-94247226",
+   "hawbRaw": "217-90000002",
    "jobRaw": "sbkka-000005",
    "flightNo": "",
    "consolNo": "",
@@ -2076,7 +2076,7 @@
    "payTo": "Demo",
    "description": "OT",
    "consignee": "Alpha TH",
-   "hawbRaw": "217-94247226",
+   "hawbRaw": "217-90000002",
    "jobRaw": "JOB-X",
    "flightNo": "",
    "consolNo": "C1",
@@ -2165,13 +2165,13 @@
    "jobInput": "B01000001"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "",
    "costAmountInput": 521,
    "jobInput": "999999"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "ALPHA DEMO LIMITED",
    "costAmountInput": null,
    "jobInput": "000003"
@@ -2225,7 +2225,7 @@
    "jobInput": "SBKKA000006"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "Delta Demo Ltd.",
    "costAmountInput": 200,
    "jobInput": "999999"
@@ -2261,7 +2261,7 @@
    "jobInput": "000001"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "ABCD",
    "costAmountInput": 721,
    "jobInput": "SBKKA100100"
@@ -2285,19 +2285,19 @@
    "jobInput": "B01000001"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "Beta Demo Limited",
    "costAmountInput": null,
    "jobInput": "999999"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "Beta Demo Limited",
    "costAmountInput": 400,
    "jobInput": ""
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "GAMMA",
    "costAmountInput": null,
    "jobInput": ""
@@ -2393,7 +2393,7 @@
    "jobInput": ""
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "Beta Demo Limited",
    "costAmountInput": 321,
    "jobInput": "999999"
@@ -2441,13 +2441,13 @@
    "jobInput": "000005"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "ALPHA DEMO LIMITED",
    "costAmountInput": 400,
    "jobInput": "999999"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "ABCD",
    "costAmountInput": 200,
    "jobInput": ""
@@ -2513,7 +2513,7 @@
    "jobInput": ""
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "B Foods",
    "costAmountInput": 400,
    "jobInput": "SBKKA000006"
@@ -2549,13 +2549,13 @@
    "jobInput": "SBKKA000009"
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "ABCD",
    "costAmountInput": 321,
    "jobInput": ""
   },
   {
-   "hawbInput": "21794247226",
+   "hawbInput": "21790000002",
    "consigneeInput": "ABCD",
    "costAmountInput": null,
    "jobInput": "999999"
@@ -4821,7 +4821,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -4834,7 +4834,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "✓",
@@ -4951,7 +4951,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5029,7 +5029,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "✓",
@@ -5081,7 +5081,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5094,7 +5094,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5107,7 +5107,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5315,7 +5315,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5419,7 +5419,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5432,7 +5432,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5575,7 +5575,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "✓",
@@ -5653,7 +5653,7 @@
     "suggestion": "บริษัทนี้มี HAWB ที่ยังไม่มีใบ: 21755555555 (+2)"
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",
@@ -5666,7 +5666,7 @@
     "suggestion": ""
    },
    {
-    "expandedHawb": "21794247226",
+    "expandedHawb": "21790000002",
     "excelConsignee": "ALPHA DEMO LIMITED",
     "excelAmount": 1599.5,
     "hawbResult": "⚠ พบ HAWB ซ้ำ",

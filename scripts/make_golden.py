@@ -19,7 +19,7 @@ def data(seed=7):
             "GAMMA", "Delta Demo Ltd.", "DemoLTD", "AB", "ABCD", ""]
     def hawb(n):
         return r.choice([f"BKKA26{n}"] * 6 + [f"bkka26 {n[:3]}-{n[3:]}", f"BKKA2{n}", f"BKKA26{n}X", f"BKKA25{n}",
-                        f"S2601{n}", f"S26{n}", f"BKK12{n}", f"BKK{n}", "217-94247226", "217-55555555", f"HX{n}", ""])
+                        f"S2601{n}", f"S26{n}", f"BKK12{n}", f"BKK{n}", "217-90000002", "217-55555555", f"HX{n}", ""])
     def job(n):
         other = r.choice(nums)
         return r.choice([f"SBKKA{n}"] * 6 + [f"sbkka-{n}", f"SBKKA{other}", f"SBKKA{n[:4]}", f"B01{n}", "B0123", "JOB-X", ""])
@@ -42,7 +42,7 @@ def data(seed=7):
     vous = []
     for i in range(80):
         n = r.choice(nums + ["999999", "888888"])
-        h = r.choice([n, n, f"BKKA26{n}", f"bkka26-{n}", f"S2601{n}", "21794247226", f"BKKA26{n}"])
+        h = r.choice([n, n, f"BKKA26{n}", f"bkka26-{n}", f"S2601{n}", "21790000002", f"BKKA26{n}"])
         vous.append(dict(hawbInput=h, consigneeInput=r.choice(cons),
                          costAmountInput=r.choice([200, 321, 400, 521, 150, 721, 200.5, None]),
                          jobInput=r.choice(["", "", "", n, f"SBKKA{n}", "999999", "B01000001"])))

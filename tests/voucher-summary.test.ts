@@ -25,7 +25,7 @@ describe("Voucher Check", () => {
   it("Consignee ตรง / ใกล้เคียง / ไม่ตรง", () => {
     expect(check([good("000001")], voucher("000001", "alpha ltd.")).consigneeResult).toBe("✓");
     expect(check([good("000001")], voucher("000001", "ALP")).consigneeResult).toBe("⚠ Consignee ใกล้เคียง ดูอีกที");
-    expect(check([good("000001")], voucher("000001", "BETA")).consigneeResult).toBe("✗ Consignee ไม่ตรงกัน");
+    expect(check([good("000001")], voucher("000001", "BETA")).consigneeResult).toBe("✗ Consignee ไม่ตรงกัน (ใบ BETA / Excel ALPHA CO.,LTD.)");
   });
   it("กรอกซ้ำ", () => {
     const r = run([good("000001")], [voucher("000001"), voucher("BKKA26000001")]).vouchers;
@@ -54,10 +54,10 @@ describe("สรุปผล", () => {
     const s = summary([good("000001")], [voucher("000001", "ALPHA", 200)]);
     expect([s.state, s.coverage, s.difference]).toEqual(["pass", 1, 0]);
   });
-  it("มี 11 หมวดกราฟ และ 10 ประเภทใน Error Log", () => {
+  it("มี 13 หมวดกราฟ และ 11 ประเภทใน Error Log", () => {
     const s = summary([good("000001", -999)], [voucher("999999", "X", 1)]);
-    expect(s.categories).toHaveLength(11);
-    expect(ERROR_TYPES).toHaveLength(10);
+    expect(s.categories).toHaveLength(13);
+    expect(ERROR_TYPES).toHaveLength(11);
     expect(s.topIssues.map((c) => c.count)).toEqual([...s.categories.map((c) => c.count)].sort((a, b) => b - a));
     expect(s.state).toBe("check");
   });
@@ -73,7 +73,7 @@ describe("Error Log", () => {
   });
   it("ดึงปัญหาอัตโนมัติ", () => {
     const { payments } = run([good("000001", -999)], [voucher("000001")]);
-    expect(autoIssue("bkka26-000001", payments)).toBe("⚠ ยอดไม่มาตรฐาน");
+    expect(autoIssue("bkka26-000001", payments)).toBe("⚠ ยอดไม่ตรงประเภท (Customs ควรเป็น 200.00)");
     expect(autoIssue("nope", payments)).toBe("ไม่พบ HAWB นี้ใน Payment List");
   });
 });

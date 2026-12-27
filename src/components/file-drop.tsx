@@ -5,7 +5,9 @@ import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { filterRows, ImportError, importFacets, MAX_ROWS, parsePastedExcelText, readConsol, type ImportFilter, type ImportResult } from "@/lib/importer";
+import { withEarlierClaims } from "@/lib/extra-checks";
 import { duplicateHawbs } from "@/lib/hawb-duplicates";
+import { importDiff, looksLikeNewPeriod, staleVoucherCount } from "@/lib/period";
 import type { PaymentRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { usePettyCashStore } from "@/store/usePettyCashStore";
@@ -33,21 +35,56 @@ export function useConsolImport(onLoaded?: (file: LoadedFile) => void) {
   const applyImport = usePettyCashStore((s) => s.applyImport);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<PendingImport | null>(null);
+  const [newPeriod, setNewPeriod] = useState<{ file: LoadedFile; full: ImportResult; rows: PaymentRow[]; filterText?: string; stale: number; total: number } | null>(null);
 
+  /** ใบ Voucher ของงวดก่อนค้างอยู่ → ถามก่อน ไม่งั้นจะถูกเอาไปเทียบกับไฟล์ใหม่ */
   function apply(file: LoadedFile, full: ImportResult, rows: PaymentRow[], filterText?: string) {
+    const { vouchers, settings } = usePettyCashStore.getState();
+    const stale = staleVoucherCount(rows, vouchers, settings);
+    if (looksLikeNewPeriod(stale, vouchers.length)) setNewPeriod({ file, full, rows, filterText, stale, total: vouchers.length });
+    else commitImport(file, full, rows, filterText);
+  }
+
+  function answerNewPeriod(startNew: boolean) {
+    if (!newPeriod) return;
+    if (startNew) usePettyCashStore.getState().startNewPeriod();
+    commitImport(newPeriod.file, newPeriod.full, newPeriod.rows, newPeriod.filterText);
+    setNewPeriod(null);
+  }
+
+  function commitImport(file: LoadedFile, full: ImportResult, rows: PaymentRow[], filterText?: string) {
     // คำเตือนเกิน 2,000 แถวคิดจากทั้งไฟล์ — ตัดทิ้งเมื่อแถวที่เลือกอยู่ในขีดจำกัดแล้ว
     const result = rows.length <= MAX_ROWS ? { ...full, warnings: full.warnings.filter((w) => !w.includes("แถวที่แม่แบบ Excel รองรับ")) } : full;
+    const before = usePettyCashStore.getState().payments;
     applyImport(result, file.name, rows, filterText);
     onLoaded?.(file);
     toast.success(`นำเข้า ${rows.length.toLocaleString()} แถว จากชีต "${result.sheetName}"`, {
       description: [filterText, ...result.warnings].filter(Boolean).join(" • ") || `หัวตารางอยู่แถว ${result.headerRow} — ตรวจผลให้แล้ว`,
     });
+    const list5 = (codes: string[]) => codes.slice(0, 5).join(", ") + (codes.length > 5 ? ` และอีก ${(codes.length - 5).toLocaleString()} เลข` : "");
+    // ไฟล์งวดเดิมที่ส่งแก้มา: บอกว่าอะไรเปลี่ยน โดยเฉพาะ HAWB ที่หายไป
+    const diff = importDiff(before, rows);
+    if (diff && diff.gone.length + diff.added.length + diff.changed.length > 0) {
+      const text = [
+        diff.gone.length && `หายไป ${diff.gone.length}: ${list5(diff.gone)}`,
+        diff.added.length && `เพิ่ม ${diff.added.length}: ${list5(diff.added)}`,
+        diff.changed.length && `แก้ไข ${diff.changed.length}: ${list5(diff.changed)}`,
+      ].filter(Boolean).join(" • ");
+      (diff.gone.length ? toast.warning : toast.info)("เทียบกับไฟล์ก่อนหน้า (นับเป็น HAWB)", { description: text, duration: 15000 });
+    }
+    const results = usePettyCashStore.getState().results.payments;
+    const paid = results.filter((r) => r.duplicateCheck.startsWith("✗ HAWB นี้เบิกไปแล้วในงวดที่ปิด")).length;
+    if (paid * 2 > results.length)
+      toast.warning("ไฟล์นี้เหมือนงวดที่ปิดไปแล้ว", {
+        description: `${paid.toLocaleString()} แถวเคยเบิกแล้ว • ถ้าปิดงวดก่อนเวลา ให้ลบงวดนั้นในประวัติรายงวดที่หน้า Dashboard ผลจะตรวจใหม่ให้เอง`,
+        duration: 15000,
+      });
     // HAWB ต้องไม่ซ้ำ — เตือนทันทีหลังนำเข้า
-    const dups = duplicateHawbs(usePettyCashStore.getState().results.payments);
+    const dups = duplicateHawbs(results);
     if (dups.size) {
       const list = [...dups].slice(0, 5).map(([hawb, r]) => `${hawb} (${r.length} แถว)`).join(", ");
       toast.warning(`พบ HAWB ซ้ำ ${dups.size.toLocaleString()} เลข`, {
-        description: `${list}${dups.size > 5 ? ` และอีก ${dups.size - 5} เลข` : ""} — HAWB ต้องมีแถวเดียว ดูป้าย "HAWB ซ้ำ" ในตาราง`,
+        description: `${list}${dups.size > 5 ? ` และอีก ${dups.size - 5} เลข` : ""} — HAWB ต้องมีแถวเดียว กดตัวกรอง "HAWB ซ้ำ" ในหน้า Payment List เพื่อดูแถวที่ซ้ำคู่กัน`,
         duration: 10000,
       });
     }
@@ -94,10 +131,13 @@ export function useConsolImport(onLoaded?: (file: LoadedFile) => void) {
       file.text !== undefined ? readText(file.text, file.name) : read(file.name, file.data, sheetName),
     confirm: (filter: ImportFilter, filterText?: string) => {
       if (!pending) return;
-      apply(pending.file, pending.result, filterRows(pending.result.rows, filter), filterText);
+      apply(pending.file, pending.result, withEarlierClaims(pending.result.rows, filterRows(pending.result.rows, filter)), filterText);
       setPending(null);
     },
     cancel: () => setPending(null),
+    newPeriod,
+    answerNewPeriod,
+    cancelNewPeriod: () => setNewPeriod(null),
   };
 }
 

@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { NAV } from "@/components/nav-items";
+import { isSlipCheck } from "@/lib/charges";
 import { isFlag } from "@/lib/normalize";
+
 import type { PaymentResult, VoucherResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -49,46 +52,58 @@ export function ResultBadge({ text }: { text: string }) {
 
 // ---------- สาเหตุแบบสั้น (Tag) — ข้อความเต็มอยู่ใน title ----------
 
+const AMOUNT_LABELS: [string, string][] = [
+  ["ไม่มีทั้ง HAWB", "ไม่มี HAWB และยอด"], ["ไม่มียอดเงิน", "ไม่มียอดเงิน"], ["อ่านไม่ได้", "ยอดอ่านไม่ได้"],
+  ["เป็น 0", "ยอดเป็น 0"], ["เป็นบวก", "ยอดเป็นบวก"], ["Net Paid", "Net Paid ไม่ตรง"],
+];
 const PAYMENT_LABELS: [keyof PaymentResult, (text: string) => string][] = [
-  ["hawbFormat", (t) => (t.includes("ไม่มี HAWB") ? "ไม่มี HAWB" : "HAWB ผิด")],
+  ["hawbFormat", (t) => (t.includes("ไม่มี HAWB") ? "ไม่มี HAWB" : t.includes("MAWB พิมพ์ผิด") ? "MAWB ผิด" : "HAWB ผิด")],
   ["jobFormat", (t) => (t.includes("ไม่มี Job") ? "ไม่มี Job #" : t.includes("ไม่รู้จัก") ? "Job # รูปแบบไม่รู้จัก" : "Job # ผิด")],
-  ["hawbJobMatch", (t) => (t.includes("ไม่ใช่ SBKKA") ? "Job # ไม่ใช่ SBKKA" : "HAWB ≠ Job #")],
+  ["hawbJobMatch", (t) => (t.includes("ไม่ใช่ SBKKA") ? "Job # ไม่ใช่ SBKKA" : t.includes("เป็น SBKKA") ? "Job # เป็น SBKKA" : "HAWB ≠ Job #")],
   ["conflictCheck", () => "Job/HAWB ขัดแย้ง"],
-  ["duplicateCheck", () => "ลงซ้ำ"],
-  ["amountCheck", () => "ยอดไม่มาตรฐาน"],
+  ["duplicateCheck", (t) => (t.includes("เบิกไปแล้ว") ? "เบิกซ้ำ" : t.includes("เคยเบิก") ? "เคยเบิกแล้ว" : "ลงซ้ำ")],
+  ["descriptionCheck", (t) => (t.includes("ไม่ได้ระบุ") ? "ไม่มี Description" : "Description ผิด")],
+  ["amountCheck", (t) => AMOUNT_LABELS.find(([part]) => t.includes(part))?.[1] ?? (isSlipCheck(t) ? `นับใบเสร็จ ${/\d+ ใบ/.exec(t)?.[0] ?? ""}` : t.includes("ไม่ตรงประเภท") ? "ยอดไม่ตรงประเภท" : "ยอดไม่มาตรฐาน")],
   ["voucherMatch", () => "ไม่พบใบ Voucher"],
   ["balanceCheck", () => "ยอดคงเหลือไม่ต่อเนื่อง"],
+  ["rowCheck", (t) => (t.includes("ชื่อบริษัท") ? "ไม่มีชื่อบริษัท" : t.includes("ไม่มีวันที่") ? "ไม่มีวันที่" : "วันที่ผิด")],
+  ["paperCheck", () => "ใบไม่ตรงกับไฟล์"],
 ];
 
 export interface IssueTag {
   label: string;
   text: string;
   tone: Tone;
+  /** งานที่ยังทำไม่เสร็จ ไม่ใช่ความผิดของไฟล์: ขึ้นท้ายสุด ไม่บังปัญหาจริง */
+  todo?: boolean;
 }
 
 export function paymentTags(result: PaymentResult): IssueTag[] {
   return PAYMENT_LABELS.flatMap(([key, label]) => {
     const text = String(result[key]);
-    return isFlag(text) ? [{ label: label(text), text, tone: toneOf(text) }] : [];
+    return isFlag(text) ? [{ label: label(text), text, tone: toneOf(text), todo: key === "voucherMatch" }] : [];
   });
 }
 
 export function voucherTags(result: VoucherResult): IssueTag[] {
   const tags: IssueTag[] = [];
   const add = (text: string, label: string) => { if (isFlag(text)) tags.push({ label, text, tone: toneOf(text) }); };
-  add(result.hawbResult, result.hawbResult.includes("ซ้ำ") ? "กรอกซ้ำ" : "ไม่พบ HAWB");
-  add(result.consigneeResult, result.consigneeResult.includes("ใกล้เคียง") ? "ชื่อใกล้เคียง" : "ชื่อไม่ตรง");
+  add(result.hawbResult, result.hawbResult.includes("เลขท้าย") ? "เลขท้ายซ้ำกัน" : result.hawbResult.includes("ซ้ำ") ? "กรอกซ้ำ" : "ไม่พบ HAWB");
+  add(result.consigneeResult, result.consigneeResult.includes("ใกล้เคียง") ? "ชื่อใกล้เคียง" : result.consigneeResult.includes("Excel ไม่มี") ? "Excel ไม่มีชื่อบริษัท" : "ชื่อไม่ตรง");
+  add(result.descriptionResult, "Description ไม่ตรง");
   const diff = /(ขาด|เกิน) ([\d,.]+)/.exec(result.costResult);
   add(result.costResult, diff ? `ยอด${diff[1]} ${diff[2]}` : "ยอดไม่ตรง");
   add(result.jobResult, result.jobResult.includes("HAWB ไม่ตรง") ? "Job เป็นของ HAWB อื่น" : "Job # ไม่ตรง");
+  add(result.missingResult, "กรอกไม่ครบ");
   return tags;
 }
 
 /** compact: แสดงป้ายหลัก 1 อัน + "+N" (ชี้เพื่อดูสาเหตุทั้งหมด) */
 export function Tags({ tags, ok = "ผ่าน", compact = false }: { tags: IssueTag[]; ok?: string; compact?: boolean }) {
   if (!tags.length) return <Pill tone="ok">✓ {ok}</Pill>;
-  // ป้ายผิด (✗) ขึ้นก่อนป้ายเตือน (⚠)
-  const sorted = [...tags].sort((a, b) => Number(b.tone === "bad") - Number(a.tone === "bad"));
+  // ป้ายผิด (✗) ขึ้นก่อนป้ายเตือน (⚠) ส่วน "ไม่พบใบ Voucher" อยู่ท้าย เพราะขึ้นทุกแถวจนกว่าจะตรวจใบ
+  const rank = (t: IssueTag) => (t.todo ? 2 : t.tone === "bad" ? 0 : 1);
+  const sorted = [...tags].sort((a, b) => rank(a) - rank(b));
   const shown = compact ? sorted.slice(0, 1) : sorted;
   const rest = sorted.length - shown.length;
   return (
@@ -104,11 +119,16 @@ export function Tags({ tags, ok = "ผ่าน", compact = false }: { tags: Iss
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+  // หน้าที่ชื่อตรงกับเมนู ใช้ไอคอนสีเดียวกับเมนู
+  const nav = NAV.find((n) => n.label === title);
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+      <div className="flex items-center gap-3">
+        {nav && <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", nav.solid)}><nav.icon className="size-5" /></span>}
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

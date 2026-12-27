@@ -16,7 +16,7 @@ const REAL_CODES: [string, string, string][] = [
 
 describe("เลข HAWB ต่างประเทศ / รหัสเฉพาะ", () => {
   const rows = REAL_CODES.map(([h, j]) => pay(h, j, -200));
-  const { payments } = run(rows, REAL_CODES.map(([h]) => voucher(h)));
+  const { payments } = run(rows, REAL_CODES.map(([h]) => voucher(h, "ALPHA", 200)));
 
   it("เป็นกลุ่ม ตรวจเอง (–) ไม่มี ✗ และผ่าน OK เมื่อข้อมูลอื่นครบ", () => {
     for (const r of payments) {
@@ -30,7 +30,7 @@ describe("เลข HAWB ต่างประเทศ / รหัสเฉพ�
   });
   it("เลขที่ระบบตรวจรูปแบบได้ไม่มีป้าย และ BKK กับรูปแบบไม่รู้จักมีป้ายทั่วไป", () => {
     expect(manualHawbLabel("BKKA26075877", "BKKA")).toBeNull();
-    expect(manualHawbLabel("21794247226", "MAWB")).toBeNull();
+    expect(manualHawbLabel("21790000002", "MAWB")).toBeNull();
     expect(manualHawbLabel("BKK12345678", "BKK")).toBe("HAWB แบบ BKK (ไม่มี A)");
     expect(manualHawbLabel("ZZ99", "อื่นๆ")).toBe("HAWB รูปแบบอื่น");
   });

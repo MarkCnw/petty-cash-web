@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Petty Cash Checker
 
-## Getting Started
+เว็บแอปช่วยตรวจเอกสารเบิกเงินสดย่อย โดยเทียบไฟล์ Excel (Payment List) กับใบกระดาษ (Expenses Voucher) ทีละเลข HAWB
+แล้วบอกว่ารายการใดไม่ตรงและต่างกันที่ช่องใด
 
-First, run the development server:
+เว็บที่ใช้งานอยู่: https://petty-cash-web-gules.vercel.app
+
+ทุกอย่างทำงานในเบราว์เซอร์ ไม่มีเซิร์ฟเวอร์เก็บข้อมูล ไฟล์ที่นำเข้าเก็บอยู่ใน IndexedDB ของเครื่องผู้ใช้เท่านั้น
+
+## เริ่มต้นใช้งาน
+
+ต้องมี [Node.js](https://nodejs.org) (พัฒนาและทดสอบบนเวอร์ชัน 24)
 
 ```bash
+git clone https://github.com/MarkCnw/petty-cash-web.git
+cd petty-cash-web
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+เปิด http://localhost:3000 แล้วลองนำเข้าไฟล์ตัวอย่าง `tests/fixtures/consol-sample.xlsx` (ข้อมูลสมมติ)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+ไม่ต้องตั้งค่า environment variable ใด ๆ
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## คำสั่งที่ใช้บ่อย
 
-## Learn More
+| คำสั่ง | ใช้ทำอะไร |
+| --- | --- |
+| `npm run dev` | เปิดเว็บในเครื่องระหว่างพัฒนา |
+| `npm test` | รันชุดทดสอบทั้งหมด |
+| `npm run typecheck` | ตรวจชนิดข้อมูล TypeScript |
+| `npm run lint` | ตรวจรูปแบบโค้ด |
+| `npm run build` | สร้างเว็บสำหรับใช้งานจริง |
 
-To learn more about Next.js, take a look at the following resources:
+ก่อนส่งโค้ดทุกครั้ง ให้รัน `npm test` และ `npm run build` ให้ผ่าน
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## หน้าจอ
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| เมนู | หน้าที่ |
+| --- | --- |
+| Dashboard | สรุปผลของงวด |
+| Payment List | นำเข้าไฟล์ Excel และดูผลตรวจทุกแถว |
+| Voucher Check | เทียบใบกระดาษกับไฟล์ |
+| Error Log | บันทึกข้อผิดพลาดและคัดลอกข้อความแจ้งแก้ไข |
+| Settings | แก้เกณฑ์การตรวจ สำรองข้อมูล และเริ่มงวดใหม่ |
 
-## Deploy on Vercel
+## โครงสร้างโค้ด
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+src/app/         หน้าเว็บแต่ละเมนู (Next.js App Router)
+src/components/  ส่วนประกอบของหน้าจอ
+src/lib/         กฎการตรวจและการอ่านไฟล์ (ไม่ผูกกับหน้าจอ)
+src/store/       ข้อมูลของแอปและการบันทึกลง IndexedDB
+tests/           ชุดทดสอบ
+scripts/         สคริปต์ Python สำหรับสร้างข้อมูลทดสอบจากแม่แบบ Excel
+public/templates/  แม่แบบ Excel ที่ใช้อ้างอิงกฎการตรวจ
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+ไฟล์ที่ควรอ่านก่อนเมื่อจะแก้กฎ:
+
+- `src/lib/importer.ts` อ่านไฟล์ Excel และหาหัวตาราง
+- `src/lib/validator.ts` กฎการตรวจหลัก ยึดตามสูตรในแม่แบบ Excel
+- `src/lib/extra-checks.ts` กฎที่เพิ่มจากการใช้งาน
+- `src/lib/charges.ts` หมวดค่าใช้จ่ายและการรวมยอด
+- `src/store/usePettyCashStore.ts` สถานะของแอปทั้งหมด
+
+`tests/excel-golden.test.ts` เทียบผลของเว็บกับผลที่ Excel คำนวณไว้ ถ้าแก้กฎแล้วเทสต์นี้ไม่ผ่าน แปลว่าผลต่างจากแม่แบบ
+
+## ข้อควรระวัง
+
+- repo นี้เป็นสาธารณะ ห้ามใส่ไฟล์งานจริง ชื่อลูกค้า เลข HAWB จริง หรือชื่อพนักงาน ใช้ข้อมูลสมมติในเทสต์เท่านั้น
+- หัวข้อการดีพลอยใน `AGENTS.md` ใช้ได้เฉพาะเจ้าของโปรเจคที่มีสิทธิ์ใน Vercel คนอื่นให้ส่งเป็น Pull Request

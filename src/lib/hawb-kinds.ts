@@ -14,6 +14,10 @@ export const MANUAL_HAWB_KINDS: { test: RegExp; prefix: string; label: string }[
   { test: /^MJBKA/, prefix: "MJBKA…", label: "HAWB รหัสเฉพาะ (MJBKA)" },
 ];
 
+/** HAWB รหัสพิเศษที่รู้จัก: รายการด้านบน หรือรหัสขึ้นต้นที่ผู้ใช้เพิ่มเองในหน้า Settings */
+export const knownHawbKind = (w: string, own: readonly string[] = []) =>
+  MANUAL_HAWB_KINDS.some((k) => k.test.test(w)) || own.some((prefix) => prefix !== "" && w.startsWith(prefix));
+
 /** ป้ายของ HAWB ที่ต้องตรวจเองกับเอกสาร หรือ null ถ้าระบบตรวจรูปแบบให้ได้ */
 export function manualHawbLabel(w: string, type: HawbType): string | null {
   if (type !== "อื่นๆ" && type !== "BKK") return null;

@@ -2,9 +2,12 @@ import { DEFAULT_SETTINGS } from "@/lib/settings";
 import type { PaymentRow, Settings, VoucherRow } from "@/lib/types";
 import { validate } from "@/lib/validator";
 
+/** Description ที่เข้ากับยอด (แถวตัวอย่างที่ไม่ได้ทดสอบ Description ต้องไม่ติดกฎหมวด) */
+const FITTING: Record<string, string> = { 150: "OT", 321: "DG", 350: "Customs+OT", 400: "Customs+OT", 521: "Customs+DG" };
+
 export function pay(hawbRaw: string, jobRaw: string, costAmount: number | null, extra: Partial<PaymentRow> = {}): PaymentRow {
   return {
-    date: "01/12/2026", payTo: "", description: "Customs", consignee: "ALPHA CO.,LTD.", hawbRaw, jobRaw,
+    date: "01/12/2026", payTo: "", description: FITTING[-(costAmount ?? 0)] ?? "Customs", consignee: "ALPHA CO.,LTD.", hawbRaw, jobRaw,
     flightNo: "", consolNo: "", costAmount, inputVat: null, wht: null, netPaid: costAmount, ...extra,
   };
 }

@@ -27,15 +27,15 @@ describe("รายการรอตรวจ", () => {
     expect(pendingVouchers(rows, run(rows).payments)[0].jobs).toEqual(["SBKKA000001", "SBKKA000009"]);
   });
   it("ปุ่มตรงตามไฟล์ไม่เติม Job # (คอลัมน์ N ว่างตามใบจริง) เว้นแต่สั่งเติมเอง", () => {
-    const rows = [good("076129", -521)];
+    const rows = [good("070015", -521)];
     const [item] = pendingVouchers(rows, run(rows).payments);
-    expect(voucherFromPending(item)).toEqual({ hawbInput: "BKKA26076129", consigneeInput: "ALPHA CO.,LTD.", costAmountInput: 521, jobInput: "" });
-    expect(voucherFromPending(item, true).jobInput).toBe("SBKKA076129");
+    expect(voucherFromPending(item)).toEqual({ hawbInput: "BKKA26070015", consigneeInput: "ALPHA CO.,LTD.", costAmountInput: 521, jobInput: "", descriptionInput: "Customs+DG" });
+    expect(voucherFromPending(item, true).jobInput).toBe("SBKKA070015");
   });
   it("ตรงทั้งชุด: ทุกใบในกลุ่มไม่มี Job #", () => {
-    const rows = [good("000001", -200, { consignee: "ANCA" }), good("000002", -321, { consignee: "ANCA" }), good("000003", -200, { consignee: "ANCA" })];
-    const [anca] = groupPending(pendingVouchers(rows, run(rows).payments));
-    expect(anca.items.map((item) => voucherFromPending(item).jobInput)).toEqual(["", "", ""]);
+    const rows = [good("000001", -200, { consignee: "SIGMA" }), good("000002", -321, { consignee: "SIGMA" }), good("000003", -200, { consignee: "SIGMA" })];
+    const [SIGMA] = groupPending(pendingVouchers(rows, run(rows).payments));
+    expect(SIGMA.items.map((item) => voucherFromPending(item).jobInput)).toEqual(["", "", ""]);
   });
   it("บันทึกแล้วหายจากรายการ", () => {
     const rows = [good("000001"), good("000002")];
@@ -44,7 +44,7 @@ describe("รายการรอตรวจ", () => {
   });
   it("กดตรงตามไฟล์แล้วผลเทียบ ✓ ตรงทั้งหมด ทุกรายการ (ชุด golden 160 แถว)", () => {
     const payments = golden.payments as PaymentRow[];
-    const settings = { ...DEFAULT_SETTINGS, companyAliases: golden.aliases };
+    const settings = { ...DEFAULT_SETTINGS, companyAliases: golden.aliases, descriptionRates: false, hawbLeadingZero: false, extraChecks: false };
     const items = pendingVouchers(payments, validate(payments, [], settings).payments);
     expect(items.length).toBeGreaterThan(20);
     for (const item of items) {
@@ -57,35 +57,35 @@ describe("รายการรอตรวจ", () => {
 describe("จัดกลุ่มตามบริษัท (1 ใบ Voucher = 1 บริษัท)", () => {
   it("รวมรายการบริษัทเดียวกันที่อยู่ติดกัน (ชื่อเขียนต่างกันได้) และคงลำดับไฟล์", () => {
     const rows = [
-      good("076129", -521, { consignee: "ANCA" }),
-      good("000002", -321, { consignee: "Anca Co., Ltd." }),
-      good("000003", -200, { consignee: "CLARION CO.,LTD." }),
-      good("000004", -400, { consignee: "clarion limited" }),
-      good("000005", -200, { consignee: "VIKING" }),
+      good("070015", -521, { consignee: "SIGMA" }),
+      good("000002", -321, { consignee: "SIGMA Co., Ltd." }),
+      good("000003", -200, { consignee: "LAMBDA CO.,LTD." }),
+      good("000004", -400, { consignee: "LAMBDA limited" }),
+      good("000005", -200, { consignee: "ZETA" }),
     ];
     const groups = groupPending(pendingVouchers(rows, run(rows).payments));
     expect(groups.map((g) => [g.label, g.items.map((i) => i.hawb.slice(-6)), g.total])).toEqual([
-      ["ANCA", ["076129", "000002"], 842],
-      ["CLARION CO.,LTD.", ["000003", "000004"], 600],
-      ["VIKING", ["000005"], 200],
+      ["SIGMA", ["070015", "000002"], 842],
+      ["LAMBDA CO.,LTD.", ["000003", "000004"], 600],
+      ["ZETA", ["000005"], 200],
     ]);
   });
   it("บริษัทเดียวกันอีกช่วงของไฟล์ = ใบอีกแผ่น แยกกลุ่ม", () => {
-    const rows = [good("000001", -200, { consignee: "ANCA" }), good("000002", -200, { consignee: "VIKING" }), good("000003", -200, { consignee: "ANCA" })];
+    const rows = [good("000001", -200, { consignee: "SIGMA" }), good("000002", -200, { consignee: "ZETA" }), good("000003", -200, { consignee: "SIGMA" })];
     const groups = groupPending(pendingVouchers(rows, run(rows).payments));
-    expect(groups.map((g) => [g.label, g.items.length])).toEqual([["ANCA", 1], ["VIKING", 1], ["ANCA", 1]]);
+    expect(groups.map((g) => [g.label, g.items.length])).toEqual([["SIGMA", 1], ["ZETA", 1], ["SIGMA", 1]]);
     expect(new Set(groups.map((g) => g.key)).size).toBe(3);
   });
   it("ใช้ตาราง alias ตอนจัดกลุ่ม", () => {
-    const rows = [good("000001", -200, { consignee: "ANCA" }), good("000002", -200, { consignee: "ANCA THAILAND" })];
-    const groups = groupPending(pendingVouchers(rows, run(rows, [], { companyAliases: { "ANCA THAILAND": "ANCA" } }).payments));
+    const rows = [good("000001", -200, { consignee: "SIGMA" }), good("000002", -200, { consignee: "SIGMA THAILAND" })];
+    const groups = groupPending(pendingVouchers(rows, run(rows, [], { companyAliases: { "SIGMA THAILAND": "SIGMA" } }).payments));
     expect(groups.map((g) => g.items.length)).toEqual([2]);
   });
   it("กด ✓ ตรงทั้งชุด แล้วทั้งกลุ่มหายจากรายการ", () => {
-    const rows = [good("000001", -200, { consignee: "ANCA" }), good("000002", -321, { consignee: "ANCA" }), good("000003", -200, { consignee: "VIKING" })];
-    const [anca] = groupPending(pendingVouchers(rows, run(rows).payments));
-    const after = pendingVouchers(rows, run(rows, anca.items.map((item) => voucherFromPending(item))).payments);
-    expect(groupPending(after).map((g) => g.label)).toEqual(["VIKING"]);
+    const rows = [good("000001", -200, { consignee: "SIGMA" }), good("000002", -321, { consignee: "SIGMA" }), good("000003", -200, { consignee: "ZETA" })];
+    const [SIGMA] = groupPending(pendingVouchers(rows, run(rows).payments));
+    const after = pendingVouchers(rows, run(rows, SIGMA.items.map((item) => voucherFromPending(item))).payments);
+    expect(groupPending(after).map((g) => g.label)).toEqual(["ZETA"]);
   });
 });
 
@@ -93,6 +93,6 @@ describe("HAWB ซ้ำ", () => {
   it("คืนเฉพาะ HAWB ที่มีมากกว่า 1 แถว พร้อมเลขแถว", () => {
     const d = duplicateHawbs([{ w: "BKKA1" }, { w: "BKKA2" }, { w: "" }, { w: "BKKA1" }, { w: "" }]);
     expect([...d]).toEqual([["BKKA1", [0, 3]]]);
-    expect(duplicateTitle("BKKA1", [0, 3])).toContain("แถว 5, 8");
+    expect(duplicateTitle("BKKA1", [8, 11])).toContain("ซ้ำ 2 แถว (แถว 8, 11)");
   });
 });

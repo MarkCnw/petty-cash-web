@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useState, type Re
 import { toast } from "sonner";
 import { useConsolImport, type LoadedFile } from "@/components/file-drop";
 import { ImportFilterDialog } from "@/components/import-filter-dialog";
+import { NewPeriodDialog } from "@/components/new-period-dialog";
 import { usePettyCashStore } from "@/store/usePettyCashStore";
 
 /** หน้าที่กด Ctrl+V เพื่อวางตารางจาก Excel ได้ */
@@ -79,6 +80,7 @@ export function ImportProvider({ children }: { children: ReactNode }) {
     <ImportContext.Provider value={{ ...api, file, pasteText, pasteFromClipboard }}>
       {children}
       <ImportFilterDialog pending={api.pending} onConfirm={api.confirm} onCancel={api.cancel} />
+      <NewPeriodDialog ask={api.newPeriod} onStartNew={() => api.answerNewPeriod(true)} onKeep={() => api.answerNewPeriod(false)} onCancel={api.cancelNewPeriod} />
     </ImportContext.Provider>
   );
 }

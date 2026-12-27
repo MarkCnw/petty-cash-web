@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Bar, BarChart, Cell, LabelList, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { formatMoney, TEXT_TONES, type Tone } from "@/components/common";
+import { HistoryCard } from "@/components/history-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { settingsWarnings } from "@/lib/extra-checks";
 import { sameAmount } from "@/lib/normalize";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { summarize } from "@/lib/summary";
 import { cn } from "@/lib/utils";
 import { usePettyCashStore } from "@/store/usePettyCashStore";
@@ -54,12 +57,16 @@ export function DashboardView() {
   const vouchers = usePettyCashStore((s) => s.vouchers);
   const results = usePettyCashStore((s) => s.results);
   const source = usePettyCashStore((s) => s.source);
+  const settings = usePettyCashStore((s) => s.settings);
   const s = useMemo(() => summarize(payments, results.payments, vouchers, results.vouchers), [payments, vouchers, results]);
 
   const checked = s.okCount + s.checkCount;
   const diffOk = sameAmount(s.difference, 0);
   const hasErrors = results.payments.some((r) => r.issueText.includes("✗")) || results.vouchers.some((v) => v.summary.startsWith("✗"));
-  const kind: BannerKind = s.state === "empty" ? "info" : s.state === "pass" ? "ok" : hasErrors || !diffOk ? "bad" : "warn";
+  // ปิดกฎตรวจบางข้อไว้: ยังบอกว่าพร้อมส่งไม่ได้
+  const switchedOff = settingsWarnings(settings, DEFAULT_SETTINGS);
+  const partial = s.state === "pass" && switchedOff.length > 0;
+  const kind: BannerKind = s.state === "empty" ? "info" : s.state === "pass" ? (partial ? "warn" : "ok") : hasErrors || !diffOk ? "bad" : "warn";
   const banner = BANNER[kind];
   const pct = (n: number) => (checked ? Math.round((n / checked) * 100) : 0);
   const coveragePct = Math.round(s.coverage * 100);
@@ -76,12 +83,14 @@ export function DashboardView() {
           <p className="font-medium">
             {kind === "info" && "รออัปโหลดไฟล์ Consol"}
             {kind === "ok" && "ตรวจผ่านครบ 100% — ยอดตรงกันสมบูรณ์ พร้อมส่งการเงิน"}
-            {(kind === "warn" || kind === "bad") && <>ยังมีรายการต้องแก้ <span className="tabular-nums">{s.pendingCount.toLocaleString()}</span> รายการ</>}
+            {partial && "ผ่านทุกข้อที่เปิดตรวจ แต่มีข้อที่ปิดไว้"}
+            {!partial && (kind === "warn" || kind === "bad") && <>ยังมีรายการต้องแก้ <span className="tabular-nums">{s.pendingCount.toLocaleString()}</span> รายการ</>}
           </p>
           <p className="text-sm text-muted-foreground">
             {kind === "info" && "นำเข้าไฟล์ที่หน้า Payment List เพื่อเริ่มตรวจ ระบบตรวจทุกแถวตามสูตรในแม่แบบ Excel"}
-            {kind === "ok" && `${source?.fileName ?? ""} • ${checked.toLocaleString()} รายการ`}
-            {(kind === "warn" || kind === "bad") && <span className="tabular-nums">Payment List {s.checkCount.toLocaleString()} แถว • ใบ Voucher ไม่ตรง {voucherPending.toLocaleString()} ใบ • ผลต่าง {formatMoney(s.difference)} บาท</span>}
+            {kind === "ok" && `${source?.fileName ?? ""}${source?.filter ? ` • ${source.filter}` : ""} • ${checked.toLocaleString()} รายการ`}
+            {partial && `${switchedOff.join(" • ")} — เปิดคืนที่หน้า Settings ก่อนส่งการเงิน`}
+            {!partial && (kind === "warn" || kind === "bad") && <span className="tabular-nums">Payment List {s.checkCount.toLocaleString()} แถว • ใบ Voucher ไม่ตรง {voucherPending.toLocaleString()} ใบ • ผลต่าง {formatMoney(s.difference)} บาท</span>}
           </p>
         </div>
         {kind === "info" && <Link href="/payment-list" className={buttonVariants()}><FileUp />อัปโหลดไฟล์</Link>}
@@ -156,10 +165,10 @@ export function DashboardView() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">ปัญหาที่พบ แยกตามประเภท</CardTitle>
-            <CardDescription>11 หมวดตรวจสอบ เรียงจากมากไปน้อย • <span className="text-amber-600 dark:text-amber-400">■</span> Payment List <span className="text-rose-600 dark:text-rose-400">■</span> ใบ Voucher</CardDescription>
+            <CardDescription>{s.categories.length} หมวดตรวจสอบ เรียงจากมากไปน้อย • <span className="text-amber-600 dark:text-amber-400">■</span> Payment List <span className="text-rose-600 dark:text-rose-400">■</span> ใบ Voucher</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={issueConfig} className="aspect-auto h-[360px] w-full">
+            <ChartContainer config={issueConfig} className="aspect-auto h-[420px] w-full">
               <BarChart data={s.topIssues.map((c) => ({ ...c, short: shortLabel(c.label) }))} layout="vertical" margin={{ left: 0, right: 40, top: 0, bottom: 0 }} barCategoryGap={7}>
                 <XAxis type="number" hide allowDecimals={false} />
                 <YAxis type="category" dataKey="short" width={200} tickLine={false} axisLine={false} interval={0}
@@ -207,6 +216,8 @@ export function DashboardView() {
           ))}
         </CardContent>
       </Card>
+
+      <HistoryCard current={{ rows: checked, flagged: s.checkCount }} />
     </div>
   );
 }

@@ -57,12 +57,12 @@ export function DataTable<T extends RowData>({
   empty: ReactNode;
   rowClassName?: (row: T) => string | undefined;
   maxHeight?: string;
-  /** id คอลัมน์ขวาสุดที่ล็อกไว้เมื่อจอแคบกว่า 1180px (ไม่ให้ปุ่มหลุดจอ) */
+  /** id คอลัมน์ขวาสุดที่ล็อกไว้เมื่อจอแคบกว่า 1440px (ไม่ให้ปุ่มหลุดจอ) */
   stickyRight?: string;
 }) {
   const stick = (id: string) =>
     id === stickyRight
-      ? "max-[1180px]:sticky max-[1180px]:right-0 max-[1180px]:z-[1] max-[1180px]:bg-card max-[1180px]:shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.25)]"
+      ? "max-[1440px]:sticky max-[1440px]:right-0 max-[1440px]:z-[1] max-[1440px]:bg-card max-[1440px]:shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.25)]"
       : undefined;
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
@@ -92,7 +92,7 @@ export function DataTable<T extends RowData>({
                   const sorted = header.column.getIsSorted();
                   const label = header.isPlaceholder ? null : <table.FlexRender header={header} />;
                   return (
-                    <th key={header.id} scope="col" className={cn("h-10 px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground", ALIGN[a], stick(header.column.id), stick(header.column.id) && "max-[1180px]:z-[2]")}
+                    <th key={header.id} scope="col" className={cn("h-10 px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground", ALIGN[a], stick(header.column.id), stick(header.column.id) && "max-[1440px]:z-[2]")}
                       aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}>
                       {header.column.getCanSort() ? (
                         <button type="button" onClick={header.column.getToggleSortingHandler()}

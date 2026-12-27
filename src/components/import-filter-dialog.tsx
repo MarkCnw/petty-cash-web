@@ -5,10 +5,13 @@ import { useMemo, useState } from "react";
 import type { PendingImport } from "@/components/file-drop";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { dateKey, filterRows, MAX_ROWS, type Facet, type ImportFilter } from "@/lib/importer";
+import { dayNumber } from "@/lib/dates";
+import { filterRows, MAX_ROWS, type Facet, type ImportFilter } from "@/lib/importer";
 import { cn } from "@/lib/utils";
 
 const label = (value: string, empty: string) => value || empty;
+/** วันที่ล่วงหน้าเกิน 1 เดือน = พิมพ์ปีหรือเดือนผิด ห้ามใช้เป็น "วันล่าสุด" */
+const tooFar = (day: number) => day > Date.now() / 86_400_000 + 31;
 
 function Chips({ facets, selected, onToggle, empty }: { facets: Facet[]; selected: Set<string>; onToggle: (value: string) => void; empty: string }) {
   return (
@@ -36,8 +39,15 @@ function summary(values: string[], all: number, empty: string) {
 
 function Body({ pending, onConfirm, onCancel }: { pending: PendingImport; onConfirm: (filter: ImportFilter, text?: string) => void; onCancel: () => void }) {
   const { facets, result } = pending;
-  const datedFacets = facets.dates.filter((f) => dateKey(f.value) !== null);
-  const latest = datedFacets.at(-1)?.value;
+  const { latest, odd } = useMemo(() => {
+    const days = facets.dates.map((f) => ({ f, day: dayNumber(f.value) }));
+    const real = days.filter((d) => d.day !== null && !tooFar(d.day));
+    return {
+      latest: (real.length ? real : days.filter((d) => d.day !== null)).at(-1)?.f.value,
+      // วันที่ว่าง อ่านไม่ออก หรืออยู่ไกลเกินไป: ไม่อยู่ในงวดไหนเลย จึงตกหล่นง่าย
+      odd: days.filter((d) => d.day === null || tooFar(d.day)).map((d) => d.f),
+    };
+  }, [facets]);
   const expenses = facets.statuses.filter((f) => /expense/i.test(f.value)).map((f) => f.value);
   const [dates, setDates] = useState<Set<string>>(() => new Set(latest !== undefined ? [latest] : facets.dates.map((f) => f.value)));
   const [statuses, setStatuses] = useState<Set<string>>(() => new Set(expenses.length ? expenses : facets.statuses.map((f) => f.value)));
@@ -52,13 +62,15 @@ function Body({ pending, onConfirm, onCancel }: { pending: PendingImport; onConf
   const partial = filter.dates !== null || filter.statuses !== null;
   const count = useMemo(() => filterRows(result.rows, filter).length, [result.rows, filter]);
   const total = result.rows.length;
+  const oddLeft = odd.filter((f) => !dates.has(f.value));
+  const oddRows = oddLeft.reduce((n, f) => n + f.count, 0);
 
   function confirm() {
     const parts = [
       filter.dates && `Date: ${summary(facets.dates.filter((f) => dates.has(f.value)).map((f) => f.value), facets.dates.length, "(ไม่มีวันที่)")}`,
       filter.statuses && `Status: ${summary(facets.statuses.filter((f) => statuses.has(f.value)).map((f) => f.value), facets.statuses.length, "(ว่าง)")}`,
     ].filter(Boolean);
-    const text = partial ? `${parts.join(" • ")} (${count.toLocaleString()} จาก ${total.toLocaleString()} แถว)` : undefined;
+    const text = partial ? `${parts.join(" • ")} (${count.toLocaleString()} จาก ${total.toLocaleString()} แถว${oddRows ? ` • ไม่รวม ${oddRows.toLocaleString()} แถวที่วันที่ผิดหรือว่าง` : ""})` : undefined;
     onConfirm({ ...filter, dropBalance: partial && hasBalance && dropBalance }, text);
   }
 
@@ -103,8 +115,16 @@ function Body({ pending, onConfirm, onCancel }: { pending: PendingImport; onConf
         </label>
       )}
 
+      {oddRows > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+          <TriangleAlert className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1">มี {oddRows.toLocaleString()} แถวที่วันที่ว่างหรือผิด ({oddLeft.slice(0, 3).map((f) => label(f.value, "ว่าง")).join(", ")}{oddLeft.length > 3 ? "…" : ""}) ยังไม่ได้เลือก อาจเป็นของงวดนี้</span>
+          <Button size="xs" variant="outline" onClick={() => setDates((s) => new Set([...s, ...oddLeft.map((f) => f.value)]))}>เลือกด้วย</Button>
+        </div>
+      )}
+
       {count > MAX_ROWS && (
-        <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400"><TriangleAlert className="size-4" />เลือก {count.toLocaleString()} แถว เกิน {MAX_ROWS.toLocaleString()} แถวที่แม่แบบ Excel รองรับ — Export จะไม่ได้</p>
+        <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400"><TriangleAlert className="size-4" />เลือก {count.toLocaleString()} แถว เกิน {MAX_ROWS.toLocaleString()} แถวที่แม่แบบ Excel รองรับ</p>
       )}
 
       <DialogFooter className="items-center">

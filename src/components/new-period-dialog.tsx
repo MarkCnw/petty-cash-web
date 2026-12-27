@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlusIcon as CalendarPlus } from "@phosphor-icons/react";
+import { CalendarAdd as CalendarPlus } from "@carbon/icons-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { TrashIcon as Trash2 } from "@phosphor-icons/react";
+import { TrashCan as Trash2 } from "@carbon/icons-react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { formatMoney } from "@/components/common";

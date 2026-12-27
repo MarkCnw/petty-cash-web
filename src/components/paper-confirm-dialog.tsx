@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon as Check, ChecksIcon as CheckCheck, PencilSimpleIcon as Pencil, WarningIcon as TriangleAlert } from "@phosphor-icons/react";
+import { Checkmark as Check, ListChecked as CheckCheck, Edit as Pencil, WarningAlt as TriangleAlert } from "@carbon/icons-react";
 import { TEXT_TONES, toneOf } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";

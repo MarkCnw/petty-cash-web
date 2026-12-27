@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDotsIcon as CalendarDays, FunnelIcon as Filter, WarningIcon as TriangleAlert } from "@phosphor-icons/react";
+import { Calendar as CalendarDays, Filter, WarningAlt as TriangleAlert } from "@carbon/icons-react";
 import { useMemo, useState } from "react";
 import type { PendingImport } from "@/components/file-drop";
 import { Button } from "@/components/ui/button";

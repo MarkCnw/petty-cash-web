@@ -1,6 +1,6 @@
 "use client";
 
-import { ReceiptIcon } from "@phosphor-icons/react";
+import { Receipt as ReceiptIcon } from "@carbon/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -24,7 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-6 px-4 md:h-14 md:flex-nowrap md:px-6">
           <Link href="/" className="flex h-14 shrink-0 items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span className="grid size-8 place-items-center rounded-full bg-foreground text-background"><ReceiptIcon weight="fill" className="size-4" /></span>
+            <span className="grid size-8 place-items-center rounded-lg bg-foreground text-background"><ReceiptIcon className="size-4" /></span>
             <span className="text-[15px] font-semibold whitespace-nowrap">Petty Cash Checker</span>
           </Link>
 
@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     "flex h-full shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm transition-colors outline-none focus-visible:bg-muted",
                     active ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                   )}>
-                  <Icon weight={active ? "fill" : "duotone"} className="size-[18px] shrink-0" />
+                  <Icon className="size-[18px] shrink-0" />
                   {label}
                   {n > 0 && (
                     <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-medium tabular-nums",

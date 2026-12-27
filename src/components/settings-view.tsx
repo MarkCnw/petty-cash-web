@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusIcon as Plus, ArrowCounterClockwiseIcon as RotateCcw, TrashIcon as Trash2, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react";
+import { Add as Plus, Reset as RotateCcw, TrashCan as Trash2, WarningAlt as TriangleAlert, Close as X } from "@carbon/icons-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { BackupCard, downloadBackup } from "@/components/backup-card";

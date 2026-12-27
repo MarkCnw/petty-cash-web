@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { CalendarDotsIcon as CalendarClock, CopySimpleIcon as CopyX, EyeIcon as Eye, EyeSlashIcon as EyeOff, FileXlsIcon as FileSpreadsheet, FunnelIcon as Filter, PlusIcon as Plus, MagnifyingGlassIcon as Search, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react";
+import { Calendar as CalendarClock, CopyFile as CopyX, View as Eye, ViewOff as EyeOff, DataTable as FileSpreadsheet, Filter, Add as Plus, Search, WarningAlt as TriangleAlert, Close as X } from "@carbon/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";

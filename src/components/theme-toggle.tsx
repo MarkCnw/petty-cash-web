@@ -1,6 +1,6 @@
 "use client";
 
-import { MoonIcon as Moon, SunIcon as Sun } from "@phosphor-icons/react";
+import { Asleep as Moon, Light as Sun } from "@carbon/icons-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 

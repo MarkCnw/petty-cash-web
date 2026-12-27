@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadSimpleIcon as Download, UploadSimpleIcon as Upload } from "@phosphor-icons/react";
+import { Download, Upload } from "@carbon/icons-react";
 import { useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

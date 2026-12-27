@@ -1,6 +1,6 @@
 "use client";
 
-import { DatabaseIcon as DatabaseBackup, DownloadSimpleIcon as Download, WarningOctagonIcon as OctagonAlert, XIcon as X } from "@phosphor-icons/react";
+import { DataBackup as DatabaseBackup, Download, Misuse as OctagonAlert, Close as X } from "@carbon/icons-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { downloadBackup, useLastBackup } from "@/components/backup-card";

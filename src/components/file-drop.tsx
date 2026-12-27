@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardIcon as ClipboardPaste, FileArrowUpIcon as FileUp, CircleNotchIcon as Loader2, UploadSimpleIcon as Upload } from "@phosphor-icons/react";
+import { Paste as ClipboardPaste, DocumentImport as FileUp, Renew as Loader2, Upload } from "@carbon/icons-react";
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

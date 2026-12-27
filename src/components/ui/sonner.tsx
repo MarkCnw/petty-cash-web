@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CheckCircleIcon as CircleCheckIcon, InfoIcon, WarningIcon as TriangleAlertIcon, WarningOctagonIcon as OctagonXIcon, CircleNotchIcon as Loader2Icon } from "@phosphor-icons/react";
+import { CheckmarkFilled as CircleCheckIcon, Information as InfoIcon, WarningAlt as TriangleAlertIcon, Misuse as OctagonXIcon, Renew as Loader2Icon } from "@carbon/icons-react";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme: theme = "dark" } = useTheme()

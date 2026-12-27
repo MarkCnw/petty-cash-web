@@ -15,7 +15,7 @@ import {
   type RowData,
   type SortingState,
 } from "@tanstack/react-table";
-import { ArrowDownIcon as ArrowDown, ArrowUpIcon as ArrowUp, CaretLeftIcon as ChevronLeft, CaretRightIcon as ChevronRight, CaretUpDownIcon as ChevronsUpDown } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronSort as ChevronsUpDown } from "@carbon/icons-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRightIcon, ChartBarIcon, ChartDonutIcon, ChartLineUpIcon, CheckCircleIcon, FileArrowUpIcon, GaugeIcon, InfoIcon,
-  ListChecksIcon, ScalesIcon, SealCheckIcon, SquaresFourIcon, StackIcon, WarningCircleIcon, WarningIcon, WarningOctagonIcon, type Icon,
-} from "@phosphor-icons/react";
+import { ArrowUpRight as ArrowUpRightIcon, ChartColumn as ChartBarIcon, ChartRing as ChartDonutIcon, ChartLine as ChartLineUpIcon, CheckmarkFilled as CheckCircleIcon, DocumentImport as FileArrowUpIcon, Meter as GaugeIcon, Information as InfoIcon, ListChecked as ListChecksIcon, Compare as ScalesIcon, CheckmarkOutline as SealCheckIcon, Dashboard as SquaresFourIcon, ChartStacked as StackIcon, Warning as WarningCircleIcon, WarningAlt as WarningIcon, Misuse as WarningOctagonIcon, type CarbonIconType as Icon } from "@carbon/icons-react";
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 import {
@@ -59,7 +56,7 @@ function Kpi({ color, icon: KpiIcon, label, value, context, href }: { color: Pas
   return (
     <div className={cn("rounded-3xl p-5", BG[color])}>
       <div className="flex items-center justify-between gap-2">
-        <span className="grid size-10 place-items-center rounded-full bg-card"><KpiIcon weight="duotone" className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-xl bg-card"><KpiIcon className="size-5" /></span>
         <GoTo href={href} label={`ดู${label}`} />
       </div>
       <p className="mt-4 text-sm font-medium">{label}</p>
@@ -73,7 +70,7 @@ function Panel({ title, icon: PanelIcon, className, extra, children }: { title: 
   return (
     <section className={cn("min-w-0 rounded-3xl bg-card p-5", className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold"><PanelIcon weight="duotone" className="size-5" />{title}</h2>
+        <h2 className="flex items-center gap-2 text-base font-semibold"><PanelIcon className="size-5" />{title}</h2>
         {extra}
       </div>
       {children}
@@ -143,13 +140,13 @@ export function DashboardView() {
 
       {empty ? (
         <div role="status" className={cn("flex flex-wrap items-center gap-4 rounded-3xl p-6", BG.mint)}>
-          <span className="grid size-14 place-items-center rounded-full bg-card"><InfoIcon weight="duotone" className="size-7" /></span>
+          <span className="grid size-14 place-items-center rounded-2xl bg-card"><InfoIcon className="size-7" /></span>
           <p className="min-w-0 flex-1 text-lg font-semibold">ยังไม่มีไฟล์ Consol</p>
           <Link href="/payment-list" className={cn(buttonVariants(), "h-11 rounded-full px-5")}><FileArrowUpIcon />นำเข้าไฟล์</Link>
         </div>
       ) : (<>
         <div role="status" className={cn("flex flex-wrap items-center gap-4 rounded-3xl px-5 py-4", BG[ready ? "mint" : bad ? "pink" : "butter"])}>
-          <span className="grid size-10 place-items-center rounded-full bg-card"><BannerIcon weight="fill" className="size-5" /></span>
+          <span className="grid size-10 place-items-center rounded-xl bg-card"><BannerIcon className="size-5" /></span>
           <div className="min-w-0 flex-1">
             <p className="text-base font-semibold">
               {ready ? "ตรวจผ่านครบ ยอดตรงกัน พร้อมส่งการเงิน"

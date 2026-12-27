@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDotsIcon as CalendarDays, XIcon as X } from "@phosphor-icons/react";
+import { Calendar as CalendarDays, Close as X } from "@carbon/icons-react";
 import { cn } from "@/lib/utils";
 
 /** YYYY-MM-DD → DD/MM/YYYY (รูปแบบเดียวกับหน้า Payment List) */

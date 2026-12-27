@@ -1,4 +1,4 @@
-import { ClipboardTextIcon as ClipboardCheck, FileXlsIcon as FileSpreadsheet, SquaresFourIcon as LayoutDashboard, NotePencilIcon as NotebookPen, GearSixIcon as Settings, type Icon } from "@phosphor-icons/react";
+import { TaskView as ClipboardCheck, DataTable as FileSpreadsheet, Dashboard as LayoutDashboard, DocumentTasks as NotebookPen, Settings, type CarbonIconType as Icon } from "@carbon/icons-react";
 
 export interface NavItem {
   href: string;

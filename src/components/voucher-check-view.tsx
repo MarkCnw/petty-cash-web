@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { BuildingsIcon as Building2, CheckIcon as Check, ChecksIcon as CheckCheck, ArrowElbowDownLeftIcon as CornerDownLeft, LightbulbIcon as Lightbulb, ListChecksIcon as ListChecks, MinusIcon as Minus, PencilSimpleIcon as Pencil, PlusIcon as Plus, MagnifyingGlassIcon as Search, TrashIcon as Trash2, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react";
+import { Building as Building2, Checkmark as Check, ListChecked as CheckCheck, TextNewLine as CornerDownLeft, Idea as Lightbulb, ListChecked as ListChecks, Subtract as Minus, Edit as Pencil, Add as Plus, Search, TrashCan as Trash2, WarningAlt as TriangleAlert, Close as X } from "@carbon/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";

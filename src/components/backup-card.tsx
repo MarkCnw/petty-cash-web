@@ -1,6 +1,6 @@
 "use client";
 
-import { DatabaseBackup, Download, Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -80,11 +80,8 @@ export function BackupCard() {
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm"><DatabaseBackup className="size-4 text-brand" />สำรอง / กู้คืนข้อมูล</CardTitle>
-        <CardDescription className="text-xs leading-5">
-          ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์จะหาย — ดาวน์โหลดไฟล์สำรองเก็บไว้ (ใช้ย้ายไปเครื่องอื่นได้)
-          <br />ไฟล์สำรองมีข้อมูลบริษัท เก็บไว้ในที่ปลอดภัย
-        </CardDescription>
+        <CardTitle className="text-sm">สำรอง / กู้คืนข้อมูล</CardTitle>
+        <CardDescription className="text-xs">ไฟล์สำรองมีข้อมูลบริษัท</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-2">
         <Button type="button" onClick={downloadBackup}><Download />ดาวน์โหลดไฟล์สำรอง</Button>

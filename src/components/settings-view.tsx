@@ -22,14 +22,12 @@ const LENGTHS: [keyof Settings["lengths"], string][] = [
 ];
 const CONFIRM_WORD = "ล้างข้อมูล";
 
-function Section({ step, title, description, children, className }: { step: number; title: string; description: ReactNode; children: ReactNode; className?: string }) {
+function Section({ title, description, children, className }: { title: string; description?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <span className="grid size-5 place-items-center rounded-full bg-muted text-xs text-muted-foreground tabular-nums">{step}</span>{title}
-        </CardTitle>
-        <CardDescription className="text-xs">{description}</CardDescription>
+        <CardTitle className="text-sm">{title}</CardTitle>
+        {description && <CardDescription className="text-xs">{description}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-4">{children}</CardContent>
     </Card>
@@ -90,20 +88,18 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Settings" description="แก้แล้วระบบตรวจใหม่ทันที • ตรวจตาม Description อัตโนมัติ: ใบเสร็จละ Customs 200, OT 200 หรือ 150, DG 321 (รวมกันและหลายใบได้)" />
+      <PageHeader title="Settings" />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section step={1} title="รหัสนำหน้า HAWB" description="ใช้เติม HAWB เมื่อพิมพ์ 6 หลักแล้วไม่พบในไฟล์ Consol">
+        <Section title="รหัสนำหน้า HAWB">
           <div className="grid gap-1.5">
             <Label htmlFor="prefix">รหัสนำหน้า</Label>
             <Input id="prefix" value={settings.hawbPrefix} maxLength={10} className="h-10 w-44 text-base font-semibold uppercase tabular-nums"
               onChange={(e) => updateSettings({ hawbPrefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })} />
-            <p className="text-xs text-muted-foreground tabular-nums">ตัวอย่าง: พิมพ์ 075877 → {settings.hawbPrefix}075877</p>
           </div>
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={settings.hawbLeadingZero !== false} className="mt-0.5 size-4 accent-primary"
               onChange={(e) => updateSettings({ hawbLeadingZero: e.target.checked })} />
             <span className="tabular-nums">HAWB แบบ BKKA ต้องขึ้นต้นด้วย <span className="font-semibold">{settings.hawbPrefix}0</span>
-              <span className="block text-xs text-muted-foreground">เลขอื่นขึ้น ✗ HAWB ผิด • ขึ้นปีใหม่ให้เปลี่ยนรหัสนำหน้า เช่น BKKA27 ระบบจะตรวจเป็น BKKA270 ให้เอง</span>
             </span>
           </label>
           {!/^BKKA\d{2}$/.test(settings.hawbPrefix) && (
@@ -112,16 +108,12 @@ export function SettingsView() {
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={Boolean(settings.hawbPrevYear)} className="mt-0.5 size-4 accent-primary"
               onChange={(e) => updateSettings({ hawbPrevYear: e.target.checked })} />
-            <span>รับ HAWB ของปีก่อนหน้าด้วย
-              <span className="block text-xs text-muted-foreground">ใช้ช่วงต้นปีที่ยังมีเลขปีเดิมค้างอยู่ พอไม่มีแล้วให้ปิด</span>
-            </span>
+            <span>รับ HAWB ของปีก่อนหน้าด้วย</span>
           </label>
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={settings.extraChecks !== false} className="mt-0.5 size-4 accent-primary"
               onChange={(e) => updateSettings({ extraChecks: e.target.checked })} />
-            <span>ตรวจเพิ่มจากสูตร Excel <span className="font-semibold">(ควรเปิดไว้)</span>
-              <span className="block text-xs text-muted-foreground">ยอดว่างหรือเป็นบวก, Net Paid, ชื่อบริษัท, วันที่, เลข MAWB, HAWB ที่ขึ้นต้นผิด, ลงซ้ำแต่ยอดต่างกัน, เบิกซ้ำข้ามงวด และใบที่ไม่ตรงกับไฟล์</span>
-            </span>
+            <span>ตรวจเพิ่มจากสูตร Excel</span>
           </label>
           <details className="rounded-lg border border-border px-3 py-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground">ความยาวรูปแบบเลข (ขั้นสูง)</summary>
@@ -136,7 +128,6 @@ export function SettingsView() {
           </details>
           <details className="rounded-lg border border-border px-3 py-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground">HAWB ที่ระบบให้ &quot;ตรวจเอง&quot; (ไม่ขึ้นสีแดง)</summary>
-            <p className="mt-2 text-xs text-muted-foreground">เลขเหล่านี้พบจริงคู่กับ Job # แบบ B0 หรือ SBKKA แต่สูตรในแม่แบบไม่มีกฎตรวจรูปแบบ ระบบจึงแสดงเป็น &quot;– ตรวจเอง&quot; ให้เทียบกับเอกสารจริง ส่วนข้ออื่น (Job #, ยอดเงิน, ใบ Voucher) ยังตรวจตามปกติ</p>
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {MANUAL_HAWB_KINDS.map((k) => <li key={k.prefix} title={k.label} className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium tabular-nums">{k.prefix}</li>)}
               <li className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">BKK… (ไม่มี A)</li>
@@ -149,12 +140,11 @@ export function SettingsView() {
             <form onSubmit={addKind} className="mt-3 flex flex-wrap items-center gap-2">
               <Input value={kind} onChange={(e) => setKind(e.target.value)} maxLength={8} placeholder="รหัสขึ้นต้นใหม่" className="h-8 w-40 uppercase" aria-label="รหัสขึ้นต้น HAWB ใหม่" />
               <Button type="submit" size="sm" variant="outline"><Plus />เพิ่มรหัส</Button>
-              <span className="text-xs text-muted-foreground">เลขที่ขึ้นต้นนอกรายการนี้ ระบบจะเตือนว่าไม่รู้จัก</span>
             </form>
           </details>
         </Section>
 
-        <Section step={2} title="อัตรามาตรฐาน (บาท)" description={<>ยอดที่ไม่อยู่ในรายการจะถูกเตือน &quot;ยอดไม่มาตรฐาน&quot; • สูงสุด {LIMITS.standardRates} อัตรา</>}>
+        <Section title="อัตรามาตรฐาน (บาท)" description={`สูงสุด ${LIMITS.standardRates} อัตรา`}>
           <ul className="flex flex-wrap gap-2" aria-label="อัตรามาตรฐาน">
             {settings.standardRates.map((r) => (
               <li key={r} className="flex h-8 items-center gap-0.5 rounded-full border border-border bg-muted pr-1 pl-3 text-sm font-medium tabular-nums">
@@ -165,21 +155,20 @@ export function SettingsView() {
             ))}
           </ul>
           <form onSubmit={addRate} className="flex flex-wrap gap-2">
-            <Input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="พิมพ์ยอดแล้วกด Enter เช่น 250" inputMode="decimal" className="h-9 w-56 tabular-nums" aria-label="อัตราใหม่" />
+            <Input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="250" inputMode="decimal" className="h-9 w-56 tabular-nums" aria-label="อัตราใหม่" />
             <Button type="submit" variant="outline" className="h-9"><Plus />เพิ่ม</Button>
             <Button type="button" variant="ghost" className="h-9" onClick={() => updateSettings({ standardRates: DEFAULT_SETTINGS.standardRates })}><RotateCcw />ค่าเริ่มต้น</Button>
           </form>
         </Section>
 
-        <Section step={3} title="ตารางจับคู่ชื่อบริษัท (Company Aliases)" className="lg:col-span-2"
-          description="ชื่อเรียกอื่นของลูกค้า ให้ถือว่าเป็นบริษัทเดียวกันตอนเทียบ Consignee (ไม่สนตัวพิมพ์, CO.,LTD., LIMITED และช่องว่าง)">
+        <Section title="ชื่อบริษัทที่ถือว่าเป็นรายเดียวกัน" className="lg:col-span-2">
           <form onSubmit={addAlias} className="flex flex-wrap items-end gap-2">
             <label className="grid flex-1 gap-1 text-xs text-muted-foreground">ชื่อที่พบ (ในใบหรือใน Excel)
-              <Input value={alias.from} onChange={(e) => setAlias({ ...alias, from: e.target.value })} placeholder="เช่น ALPHA DEMO CO., LTD." className="h-9 min-w-56" />
+              <Input value={alias.from} onChange={(e) => setAlias({ ...alias, from: e.target.value })} placeholder="ALPHA DEMO CO., LTD." className="h-9 min-w-56" />
             </label>
             <span className="pb-2 text-faint">→</span>
             <label className="grid flex-1 gap-1 text-xs text-muted-foreground">ให้ถือว่าเป็นชื่อ
-              <Input value={alias.to} onChange={(e) => setAlias({ ...alias, to: e.target.value })} placeholder="เช่น ALPHA DEMO" className="h-9 min-w-56" />
+              <Input value={alias.to} onChange={(e) => setAlias({ ...alias, to: e.target.value })} placeholder="ALPHA DEMO" className="h-9 min-w-56" />
             </label>
             <Button type="submit" variant="outline" className="h-9"><Plus />เพิ่ม</Button>
           </form>
@@ -204,10 +193,9 @@ export function SettingsView() {
 
         <Card className="border-rose-300 bg-rose-50/40 lg:col-span-2 dark:border-rose-500/30 dark:bg-rose-500/[0.04]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-400"><TriangleAlert className="size-4" />Danger Zone — เริ่มงวดใหม่</CardTitle>
-            <CardDescription className="text-xs leading-5">
-              ล้างเฉพาะข้อมูลการตรวจงวดนี้ — ล้าง Payment List (<span className="tabular-nums">{paymentCount.toLocaleString()}</span> แถว) และใบ Voucher (<span className="tabular-nums">{voucherCount.toLocaleString()}</span> ใบ) •
-              เก็บ Error Log (<span className="tabular-nums">{errorLogCount.toLocaleString()}</span> รายการ) และตั้งค่าไว้ • ตัวเลขสรุปของงวดนี้จะเก็บไว้ในประวัติรายงวดที่หน้า Dashboard
+            <CardTitle className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-400"><TriangleAlert className="size-4" />เริ่มงวดใหม่</CardTitle>
+            <CardDescription className="text-xs leading-5 tabular-nums">
+              ล้าง Payment List {paymentCount.toLocaleString()} แถว และใบ Voucher {voucherCount.toLocaleString()} ใบ • เก็บ Error Log {errorLogCount.toLocaleString()} รายการ และตั้งค่าไว้
             </CardDescription>
           </CardHeader>
           <CardContent>

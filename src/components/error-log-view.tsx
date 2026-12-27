@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { CalendarCheck, CheckCheck, Clock, Copy, ListPlus, Mail, NotebookPen, Plus, Timer, Trash2, TrendingDown, TriangleAlert } from "lucide-react";
+import { CheckCheck, Copy, ListPlus, Mail, NotebookPen, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, Pill, todayIso, type Tone } from "@/components/common";
@@ -178,7 +178,7 @@ export function ErrorLogView() {
 
   return (
     <>
-      <PageHeader title="Error Log" description="บันทึกทุกครั้งที่แจ้งทีม Consol แก้ไข • ใช้สรุปสถิติก่อน/หลังใช้เครื่องมือ"
+      <PageHeader title="Error Log"
         actions={
           <Dialog>
             <DialogTrigger render={<Button disabled={!canCopy} className="disabled:cursor-not-allowed disabled:opacity-50"
@@ -188,7 +188,7 @@ export function ErrorLogView() {
             <DialogContent className="sm:max-w-2xl">
               <DialogHeader>
                 <DialogTitle>สรุปรายการผิดสำหรับทีม Consol</DialogTitle>
-                <DialogDescription>สร้างจากผลตรวจปัจจุบัน • ตรวจทานก่อนส่งทุกครั้ง</DialogDescription>
+                <DialogDescription>สร้างจากผลตรวจปัจจุบัน</DialogDescription>
               </DialogHeader>
               {uncheckedNote}
               <div className="max-h-[55vh] overflow-auto rounded-lg border border-border bg-muted/50 p-4 text-sm leading-7" aria-label="ตัวอย่างข้อความอีเมล">
@@ -208,20 +208,15 @@ export function ErrorLogView() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">บันทึกปัญหาใหม่</CardTitle>
-            <CardDescription className="text-xs">
-              เลือกได้เฉพาะ HAWB ที่ระบบพบปัญหาและยังไม่ได้บันทึก (<span className="tabular-nums">{pending.length.toLocaleString()}</span> รายการ)
-              {hiddenCount > 0 && <> • ซ่อนตัวที่บันทึกแล้ว <span className="tabular-nums">{hiddenCount.toLocaleString()}</span> รายการ</>}
+            <CardDescription className="text-xs tabular-nums">
+              รอบันทึก {pending.length.toLocaleString()} HAWB{hiddenCount > 0 && <> • บันทึกแล้ว {hiddenCount.toLocaleString()}</>}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {pending.length > 0 && uncheckedNote && <div className="mb-3">{uncheckedNote}</div>}
             {pending.length > 0 && (
-              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-blue-500/25 bg-blue-500/5 px-3 py-2.5 dark:bg-blue-500/10">
-                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-blue-600 text-white"><ListPlus className="size-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">ยังไม่ได้บันทึก <span className="tabular-nums">{pending.length.toLocaleString()}</span> HAWB — บันทึกทั้งหมดได้ในคลิกเดียว</p>
-                  <p className="text-xs text-muted-foreground">ระบบเติมประเภทและรายละเอียดจากผลตรวจให้ • ใช้วันที่ งวด และช่วงจากฟอร์มด้านล่าง</p>
-                </div>
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2">
+                <p className="min-w-0 flex-1 text-sm">ยังไม่ได้บันทึก <b className="tabular-nums">{pending.length.toLocaleString()}</b> HAWB</p>
                 <Button type="button" size="sm" onClick={logAll}><ListPlus />บันทึกทั้งหมด (<span className="tabular-nums">{pending.length.toLocaleString()}</span>)</Button>
               </div>
             )}
@@ -266,17 +261,16 @@ export function ErrorLogView() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-sm">สถิติ</CardTitle><CardDescription className="text-xs">จากวันที่แจ้ง → วันที่แก้เสร็จ</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-sm">สถิติ</CardTitle></CardHeader>
           <CardContent>
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
               {([
-                ["บันทึกทั้งหมด", errorLog.length.toLocaleString(), NotebookPen, "bg-blue-500/10 text-blue-600 dark:text-blue-400"],
-                ["รอแก้", stats.open.toLocaleString(), Clock, "bg-amber-500/10 text-amber-600 dark:text-amber-400"],
-                ["วันรอเฉลี่ย", days(stats.all), Timer, "bg-violet-500/10 text-violet-600 dark:text-violet-400"],
-                ["ก่อน → หลัง", `${days(stats.before)} → ${days(stats.after)}`, TrendingDown, "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"],
-              ] as const).map(([label, value, Icon, tint]) => (
-                <div key={label} className="flex items-start gap-2.5 bg-card p-3">
-                  <span className={`grid size-7 shrink-0 place-items-center rounded-md ${tint}`}><Icon className="size-3.5" /></span>
+                ["บันทึกทั้งหมด", errorLog.length.toLocaleString()],
+                ["รอแก้", stats.open.toLocaleString()],
+                ["วันรอเฉลี่ย", days(stats.all)],
+                ["ก่อน → หลัง", `${days(stats.before)} → ${days(stats.after)}`],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="bg-card p-3">
                   <div className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-base font-semibold tabular-nums">{value}</dd></div>
                 </div>
               ))}
@@ -287,8 +281,7 @@ export function ErrorLogView() {
 
       <section className="mt-5 space-y-3">
         {fixedOpen.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2.5 dark:bg-emerald-500/10">
-            <span className="grid size-8 shrink-0 place-items-center rounded-md bg-emerald-600 text-white"><CalendarCheck className="size-4" /></span>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">ไฟล์ล่าสุดไม่พบปัญหาแล้ว <span className="tabular-nums">{fixedOpen.length.toLocaleString()}</span> เรื่อง แต่ยังไม่ได้ใส่วันที่แก้เสร็จ</p>
               <p className="truncate text-xs text-muted-foreground tabular-nums" title={fixedOpen.map((e) => e.row.hawb).join(", ")}>{fixedOpen.map((e) => e.row.hawb).join(", ")}</p>
@@ -299,7 +292,7 @@ export function ErrorLogView() {
           </div>
         )}
         {errorLog.length ? <DataTable columns={columns} data={entries} align={ALIGN} empty="ไม่มีบันทึก" />
-          : <EmptyState icon={<NotebookPen />} title="ยังไม่มีบันทึก">กดปุ่ม <span className="font-medium text-foreground">+ Error Log</span> ที่แถวในหน้า Payment List หรือเลือก HAWB ที่มีปัญหาในฟอร์มด้านบน</EmptyState>}
+          : <EmptyState icon={<NotebookPen />} title="ยังไม่มีบันทึก" />}
       </section>
     </>
   );

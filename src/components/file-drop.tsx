@@ -150,14 +150,11 @@ export function pasteSourceName(now = new Date()) {
 /** ปุ่มรอง: อ่านคลิปบอร์ดแล้วนำเข้า */
 export function PasteButton({ onClick, busy, className }: { onClick: () => void; busy: boolean; className?: string }) {
   return (
-    <Button variant="outline" size="sm" disabled={busy} onClick={onClick} className={className}
-      title="เปิดไฟล์จากเมล → Ctrl+A → Ctrl+C แล้วกดปุ่มนี้ หรือกด Ctrl+V ที่หน้านี้">
-      <ClipboardPaste />วางจาก Excel (Ctrl+V)
+    <Button variant="outline" size="sm" disabled={busy} onClick={onClick} className={className}>
+      <ClipboardPaste />วางจาก Excel<kbd className="ml-0.5 font-sans text-xs text-faint">Ctrl+V</kbd>
     </Button>
   );
 }
-
-export const PASTE_TIP = "เปิดไฟล์จากเมล → Ctrl+A → Ctrl+C → กด Ctrl+V วางที่นี่ได้ทันที";
 
 function useDrop(onFile: (file: File) => void) {
   const [over, setOver] = useState(false);
@@ -187,18 +184,15 @@ export function FileDrop({ onFile, busy }: { onFile: (file: File) => void; busy:
   return (
     <button type="button" disabled={busy} onClick={() => input.current?.click()} {...handlers}
       className={cn(
-        "flex w-full flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-border bg-card px-6 py-20 text-center transition-colors",
+        "flex w-full flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center transition-colors",
         "hover:border-brand/60 hover:bg-brand/[0.03] focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait",
         over && "border-brand bg-brand/[0.06]",
       )}>
-      <span className="grid size-14 place-items-center rounded-full bg-brand/10 text-brand">
-        {busy ? <Loader2 className="size-6 animate-spin" /> : <FileUp className="size-6" />}
-      </span>
+      {busy ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <FileUp className="size-6 text-muted-foreground" />}
       <span>
-        <span className="block text-base font-semibold">{busy ? "กำลังอ่านและตรวจไฟล์…" : over ? "ปล่อยไฟล์ได้เลย" : "ลากไฟล์ Consol มาวางที่นี่"}</span>
-        <span className="mt-1 block text-sm text-muted-foreground">หรือคลิกเพื่อเลือกไฟล์ • .xlsx, .xls, .csv</span>
+        <span className="block font-medium">{busy ? "กำลังอ่านไฟล์…" : over ? "ปล่อยไฟล์" : "นำเข้าไฟล์ Consol"}</span>
+        <span className="mt-1 block text-sm text-muted-foreground">.xlsx, .xls, .csv</span>
       </span>
-      <span className="max-w-md text-xs text-faint">ระบบหาแถวหัวตาราง (HAWB / Cost Amount) ให้เอง ตรวจทุกแถวทันที และบันทึกไว้ในเครื่องนี้</span>
       <HiddenInput inputRef={input} onFile={onFile} />
     </button>
   );
@@ -214,7 +208,7 @@ export function UploadToolbar({ onFile, busy, children }: { onFile: (file: File)
         {busy ? <Loader2 className="animate-spin" /> : <Upload />}{busy ? "กำลังอ่าน…" : "อัปโหลดไฟล์ใหม่"}
       </Button>
       {children}
-      <span className="ml-auto hidden text-xs text-faint md:inline">{over ? "ปล่อยไฟล์เพื่อแทนที่" : "ลากไฟล์มาวางบนแถบนี้ก็ได้"}</span>
+      {over && <span className="ml-auto text-xs text-muted-foreground">ปล่อยไฟล์เพื่อแทนที่</span>}
       <HiddenInput inputRef={input} onFile={onFile} />
     </div>
   );

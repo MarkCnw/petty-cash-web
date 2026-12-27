@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { formatMoney } from "@/components/common";
@@ -27,13 +27,13 @@ export function HistoryCard({ current }: { current: { rows: number; flagged: num
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm"><History className="size-4 text-brand" />ประวัติรายงวด</CardTitle>
-        <CardDescription>สัดส่วนแถวใน Payment List ที่ต้องตรวจ / แก้ไข ของแต่ละงวด — ยิ่งต่ำยิ่งดี</CardDescription>
+        <CardTitle className="text-sm">ประวัติรายงวด</CardTitle>
+        <CardDescription className="text-xs">% แถวที่ต้องตรวจ ของแต่ละงวด</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!history.length ? (
           <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
-            ยังไม่มีงวดที่ปิด — เมื่อเริ่มงวดใหม่ ตัวเลขสรุปของงวดเดิมจะเก็บไว้ที่นี่
+            ยังไม่มีงวดที่ปิด
           </p>
         ) : (
           <>

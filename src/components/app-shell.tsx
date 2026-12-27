@@ -1,6 +1,6 @@
 "use client";
 
-import { FileSpreadsheet, Lock, ReceiptText } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -22,58 +22,49 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ImportProvider>
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 h-[60px] border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        <div className="mx-auto flex h-full max-w-[1680px] items-center gap-3 px-4 md:px-6">
-          <Link href="/" className="flex items-center gap-2.5 rounded-md outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60">
-            <span className="grid size-8 place-items-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-700 text-white shadow-sm shadow-indigo-600/30"><ReceiptText className="size-4" /></span>
-            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap">Petty Cash Checker</span>
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
+        <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-6 px-4 md:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Image src="/brand/avatar.jpg" alt="" width={32} height={32} priority className="size-8 rounded-full object-cover ring-1 ring-border" />
+            <span className="text-[15px] font-semibold whitespace-nowrap">Petty Cash Checker</span>
           </Link>
-          {hydrated && fileName && (
-            <span title={fileName} className="hidden max-w-72 items-center gap-1.5 truncate rounded-md border border-border bg-muted px-2 py-1 text-xs text-muted-foreground sm:inline-flex">
-              <FileSpreadsheet className="size-3.5 shrink-0" /><span className="truncate">{fileName}</span>
-            </span>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden items-center gap-1 text-xs text-slate-600 lg:inline-flex dark:text-zinc-300"><Lock className="size-3" />ข้อมูลอยู่ในเครื่องนี้เท่านั้น</span>
+
+          <nav aria-label="เมนูหลัก" className="-mb-px flex h-full min-w-0 flex-1 gap-1 overflow-x-auto">
+            {NAV.map(({ href, label }) => {
+              const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+              const n = hydrated ? badges[href] ?? 0 : 0;
+              return (
+                <Link key={href} href={href} aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-full shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm transition-colors outline-none focus-visible:bg-muted",
+                    active ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}>
+                  {label}
+                  {n > 0 && (
+                    <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-medium tabular-nums",
+                      href === "/payment-list" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-muted text-muted-foreground")}>
+                      {n.toLocaleString()}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-3">
+            {hydrated && fileName && (
+              <span title={fileName} className="hidden max-w-64 truncate text-xs text-muted-foreground xl:block">{fileName}</span>
+            )}
             <ThemeToggle />
           </div>
         </div>
       </header>
-
-      <nav aria-label="เมนูหลัก" className="sticky top-[60px] z-20 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        <div className="mx-auto flex max-w-[1680px] gap-1 overflow-x-auto px-4 md:px-6">
-          {NAV.map(({ href, label, icon: Icon, tint, solid }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            const n = hydrated ? badges[href] ?? 0 : 0;
-            return (
-              <Link key={href} href={href} aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex h-11 shrink-0 items-center gap-2 rounded-t-md px-3 text-sm transition-colors outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-inset",
-                  active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}>
-                <span className={cn("grid size-6 place-items-center rounded-md transition-colors", active ? solid : tint)}>
-                  <Icon className="size-3.5" />
-                </span>
-                {label}
-                {n > 0 && (
-                  <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold tabular-nums",
-                    href === "/payment-list" ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" : "bg-muted text-muted-foreground")}>
-                    {n.toLocaleString()}
-                  </span>
-                )}
-                {active && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand" />}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
 
       <main className="mx-auto w-full max-w-[1680px] flex-1 px-4 py-6 md:px-6">
         {hydrated && <DataSafety />}
         {hydrated ? children : (
           <div className="animate-pulse space-y-4" aria-busy="true" aria-label="กำลังโหลดข้อมูลที่บันทึกไว้">
             <div className="h-7 w-64 rounded-md bg-muted" />
-            <div className="grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 rounded-xl bg-card" />)}</div>
             <div className="h-80 rounded-xl bg-card" />
           </div>
         )}

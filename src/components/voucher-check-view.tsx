@@ -1,10 +1,10 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { Building2, Check, CheckCheck, CornerDownLeft, Info, ListChecks, Minus, Pencil, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
+import { Building2, Check, CheckCheck, CornerDownLeft, Lightbulb, ListChecks, Minus, Pencil, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dash, EmptyState, formatMoney, PageHeader, Pill, Tags, TONES, toneOf, voucherTags, type Tone } from "@/components/common";
 import { DataTable, type Align, type Features } from "@/components/data-table";
@@ -39,12 +39,6 @@ const PAGE = 12; // จำนวนกลุ่มบริษัทที่แ
 /** คอลัมน์เดียวกันทั้งหัวตารางและทุกแถว ให้ตาไล่ตามแนวตั้งได้ */
 const QUEUE_GRID = "grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-3 gap-y-2 sm:grid-cols-[2.25rem_minmax(0,1fr)_7.5rem_10rem]";
 
-const STEPS: [string, string][] = [
-  ["หยิบใบตามลำดับ", "ไล่ตามรายการด้านซ้าย • 1 บริษัท = ใบ Voucher 1 แผ่น"],
-  ["ตรงกับใบ → กด ✓ ตรง", "ดูเลขตัวหนา 6 หลักท้าย Description และยอดเงิน • ตรงทั้งแผ่นกด “ตรงทั้งแผ่น” ทีเดียวจบ"],
-  ["ไม่ตรง → กด ✎ ไม่ตรง", "ข้อมูลจะไปอยู่ในฟอร์มด้านขวา แก้ให้ตรงกับใบแล้วกด Enter • เลขถูกแต่ Description ผิด ให้เลือกหมวดตามใบ"],
-];
-
 /** ข้อมูลทั้งหมดในฟอร์ม (ไว้เอากลับมาเมื่อถูกแทนที่ก่อนบันทึก) */
 interface FormState { editingRow: VoucherRow | null; hawb: string; consignee: string; cost: string; desc: string; job: string }
 const BLANK_FORM: FormState = { editingRow: null, hawb: "", consignee: "", cost: "", desc: "", job: "" };
@@ -63,29 +57,6 @@ const OK_BUTTON =
   "border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:border-emerald-500/60 dark:hover:bg-emerald-500/20 dark:hover:text-emerald-300";
 const OK_SOLID = "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500";
 
-// ---------- ซ่อน/แสดงกล่องวิธีใช้ (จำไว้ในเบราว์เซอร์นี้) ----------
-const GUIDE_KEY = "pcc:voucher-guide-hidden";
-let guideHiddenMem = false; // สำรองเมื่อเบราว์เซอร์ไม่ให้ใช้ localStorage
-const guideListeners = new Set<() => void>();
-function readGuideHidden() {
-  try {
-    const v = localStorage.getItem(GUIDE_KEY);
-    return v === null ? guideHiddenMem : v === "1";
-  } catch { return guideHiddenMem; }
-}
-function writeGuideHidden(hidden: boolean) {
-  guideHiddenMem = hidden;
-  try {
-    if (hidden) localStorage.setItem(GUIDE_KEY, "1");
-    else localStorage.removeItem(GUIDE_KEY);
-  } catch { /* จำได้แค่ในหน้านี้ */ }
-  guideListeners.forEach((l) => l());
-}
-function subscribeGuide(listener: () => void) {
-  guideListeners.add(listener);
-  return () => { guideListeners.delete(listener); };
-}
-
 /** ดึงเลข HAWB จากคำแนะนำของระบบ ("อาจหมายถึง X" / "บริษัทนี้มี HAWB ที่ยังไม่มีใบ: X") */
 const suggestedHawb = (suggestion: string) =>
   /^(?:อาจหมายถึง|บริษัทนี้มี HAWB ที่ยังไม่มีใบ:) (\S+)/.exec(suggestion)?.[1] ?? null;
@@ -98,44 +69,16 @@ function ProgressBar({ pct, className }: { pct: number; className?: string }) {
   );
 }
 
-/** วิธีใช้ 3 ขั้น + ความคืบหน้า (ซ่อนวิธีใช้ได้ เหลือแค่แถบความคืบหน้า) */
+/** ความคืบหน้าการตรวจใบ */
 function Guide({ done, total }: { done: number; total: number }) {
-  const hidden = useSyncExternalStore(subscribeGuide, readGuideHidden, () => false);
   const pct = total ? Math.round((done / total) * 100) : 0;
   const left = total - done;
-  const status = !total ? "ยังไม่มีไฟล์ Consol" : left > 0 ? `เหลือ ${left.toLocaleString()} HAWB • ${pct}%` : "✓ ตรวจครบทุกใบแล้ว";
-  if (hidden) {
-    return (
-      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-2.5">
-        <span className="text-sm tabular-nums"><span className="font-semibold">ตรวจแล้ว</span> <b>{done.toLocaleString()}</b> / {total.toLocaleString()} HAWB</span>
-        <ProgressBar pct={pct} className="min-w-32 flex-1" />
-        <span className="text-xs text-muted-foreground tabular-nums">{status}</span>
-        <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => writeGuideHidden(false)}><Info />วิธีใช้</Button>
-      </div>
-    );
-  }
+  const status = !total ? "ยังไม่มีไฟล์ Consol" : left > 0 ? `เหลือ ${left.toLocaleString()} HAWB • ${pct}%` : "ตรวจครบทุกใบแล้ว";
   return (
-    <div className="mb-5 grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_15rem]">
-      {STEPS.map(([title, text], i) => (
-        <div key={title} className="flex gap-3">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{i + 1}</span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{title}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{text}</p>
-          </div>
-        </div>
-      ))}
-      <div className="sm:col-span-3 lg:col-span-1 lg:border-l lg:border-border lg:pl-4">
-        <p className="flex items-baseline justify-between gap-2 text-sm">
-          <span className="font-semibold">ตรวจแล้ว</span>
-          <span className="tabular-nums"><b className="text-lg">{done.toLocaleString()}</b> / {total.toLocaleString()} HAWB</span>
-        </p>
-        <ProgressBar pct={pct} className="mt-2" />
-        <p className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-          {status}
-          <button type="button" onClick={() => writeGuideHidden(true)} className="underline-offset-4 hover:text-foreground hover:underline">ซ่อนวิธีใช้</button>
-        </p>
-      </div>
+    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-2.5">
+      <span className="text-sm tabular-nums">ตรวจแล้ว <b>{done.toLocaleString()}</b> / {total.toLocaleString()} HAWB</span>
+      <ProgressBar pct={pct} className="min-w-32 flex-1" />
+      <span className="text-xs text-muted-foreground tabular-nums">{status}</span>
     </div>
   );
 }
@@ -176,11 +119,6 @@ function DescriptionText({ text }: { text: string }) {
     </span>
   );
 }
-
-/** เลขขั้นหน้าช่องกรอก */
-const StepNo = ({ n }: { n: number }) => (
-  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">{n}</span>
-);
 
 /** แถวเทียบ: ที่กรอก (ใบ) กับ ในไฟล์ Excel */
 function CompareRow({ label, typed, excel, result, keepTail = false }: { label: string; typed: ReactNode; excel: ReactNode; result: string; keepTail?: boolean }) {
@@ -590,7 +528,7 @@ export function VoucherCheckView() {
 
   return (
     <>
-      <PageHeader title="Voucher Check" description="เทียบใบ Expenses Voucher (กระดาษ) กับไฟล์ Consol ทีละแผ่น" />
+      <PageHeader title="Voucher Check" />
       {!payments.length && (
         <div className="mb-4 rounded-lg border border-l-4 border-border border-l-amber-500 bg-card px-4 py-3 text-sm">
           ยังไม่มีไฟล์ Consol — กรอกใบได้ แต่จะเทียบไม่ได้จนกว่าจะ<Link href="/payment-list" className="mx-1 text-brand underline-offset-4 hover:underline">นำเข้า Payment List</Link>
@@ -604,9 +542,9 @@ export function VoucherCheckView() {
         <Card className="gap-3 lg:col-span-7">
           <CardHeader className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <CardTitle className="flex items-center gap-2 text-base"><ListChecks className="size-4 text-brand" />ใบที่ต้องตรวจ</CardTitle>
+              <CardTitle className="text-base">ใบที่ต้องตรวจ</CardTitle>
               <CardDescription className="mt-1 text-xs tabular-nums">
-                เหลือ {pending.length.toLocaleString()} HAWB • {groups.length.toLocaleString()} แผ่น • เรียงตามไฟล์ Consol
+                {pending.length.toLocaleString()} HAWB • {groups.length.toLocaleString()} แผ่น
               </CardDescription>
             </div>
             <div className="relative w-56">
@@ -615,8 +553,8 @@ export function VoucherCheckView() {
             </div>
           </CardHeader>
           <CardContent>
-            {!payments.length ? <p className="py-6 text-center text-sm text-muted-foreground">นำเข้าไฟล์ Consol ก่อน แล้วรายการจะขึ้นที่นี่</p>
-              : !groups.length ? <p className="py-6 text-center text-sm text-emerald-700 dark:text-emerald-400">✓ ทุกรายการค่าใช้จ่ายมีใบ Voucher แล้ว</p>
+            {!payments.length ? <p className="py-6 text-center text-sm text-muted-foreground">ยังไม่มีไฟล์ Consol</p>
+              : !groups.length ? <p className="py-6 text-center text-sm text-emerald-700 dark:text-emerald-400">ทุกรายการมีใบ Voucher แล้ว</p>
               : !queueGroups.length ? <p className="py-6 text-center text-sm text-muted-foreground">ไม่พบ &quot;{queueQuery}&quot; ในรายการรอตรวจ</p>
               : (
                 <>
@@ -624,7 +562,7 @@ export function VoucherCheckView() {
                     {/* หัวคอลัมน์ ติดด้านบนตอนเลื่อน */}
                     <div className={cn(QUEUE_GRID, "sticky top-0 z-10 border-b border-border bg-card px-3 pb-2 text-xs font-medium text-muted-foreground")}>
                       <span className="hidden sm:block">ลำดับ</span>
-                      <span>HAWB <span className="font-normal text-faint">(เทียบเลขตัวหนา)</span> / Job #</span>
+                      <span>HAWB / Job #</span>
                       <span className="text-right">Description / ยอด</span>
                       <span className="hidden text-center sm:block">ใบตรงไหม?</span>
                     </div>
@@ -697,18 +635,16 @@ export function VoucherCheckView() {
         </Card>
 
         {/* ขวา: ฟอร์ม ตามติดตอนเลื่อน (สูงเกินจอให้เลื่อนในกล่อง) */}
-        <div className="lg:sticky lg:top-[116px] lg:col-span-5 lg:max-h-[calc(100vh-132px)] lg:overflow-y-auto">
+        <div className="lg:sticky lg:top-[72px] lg:col-span-5 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto">
           <Card ref={formRef} className={cn("gap-4", editingIndex >= 0 && "ring-2 ring-blue-500/60")}>
             <CardHeader className="flex items-start justify-between gap-2">
               {editingIndex >= 0 ? (
                 <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2 text-base text-blue-700 dark:text-blue-400"><Pencil className="size-4" />กำลังแก้ใบที่บันทึกแล้ว #{editingIndex + 1}</CardTitle>
-                  <CardDescription className="mt-1 text-xs">แก้ให้ตรงกับใบกระดาษ แล้วกด Enter เพื่อบันทึกทับใบเดิม</CardDescription>
                 </div>
               ) : (
                 <div className="min-w-0">
-                  <CardTitle className="flex items-center gap-2 text-base"><Pencil className="size-4 text-brand" />แก้ใบที่ไม่ตรง / กรอกเอง</CardTitle>
-                  <CardDescription className="mt-1 text-xs">กด ✎ ไม่ตรง ที่รายการด้านซ้าย ข้อมูลจากไฟล์จะมาเติมให้ แล้วแก้ให้ตรงกับใบกระดาษ</CardDescription>
+                  <CardTitle className="text-base">กรอกใบ</CardTitle>
                 </div>
               )}
               {(formDirty || editingIndex >= 0) && (
@@ -720,8 +656,8 @@ export function VoucherCheckView() {
             <CardContent>
               <form onSubmit={submit} onKeyDown={onFormKey} className="space-y-3.5" autoComplete="off">
                 <div className="relative grid gap-1.5">
-                  <Label htmlFor="v-hawb"><StepNo n={1} />HAWB <span className="font-normal text-faint">— พิมพ์แค่ 6 หลักท้ายก็ได้</span></Label>
-                  <Input id="v-hawb" ref={hawbRef} autoFocus value={hawb} placeholder="เช่น 075877 หรือ BKKA26075877"
+                  <Label htmlFor="v-hawb">HAWB</Label>
+                  <Input id="v-hawb" ref={hawbRef} autoFocus value={hawb} placeholder="075877"
                     className="h-10 text-base font-medium tabular-nums"
                     role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
                     aria-invalid={preview?.hawbResult.startsWith("✗") || undefined}
@@ -745,13 +681,13 @@ export function VoucherCheckView() {
                 </div>
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="v-cons"><StepNo n={2} />Consignee <span className="font-normal text-faint">— ชื่อบริษัทในใบ</span></Label>
+                  <Label htmlFor="v-cons">Consignee</Label>
                   <Input id="v-cons" ref={consigneeRef} value={consignee} onChange={(e) => setConsignee(e.target.value)} list="v-companies" className="h-10" aria-invalid={consigneeBad || undefined} />
                   <datalist id="v-companies">{companies.map((c) => <option key={c} value={c} />)}</datalist>
                 </div>
 
                 <div className="grid gap-1.5" ref={descRef} role="group" aria-labelledby="v-desc-label">
-                  <Label id="v-desc-label"><StepNo n={3} />Description ในใบ <span className="font-normal text-faint">— เลือกได้หลายอัน ระบบรวมยอดให้</span></Label>
+                  <Label id="v-desc-label">Description</Label>
                   <div className={cn("flex flex-wrap gap-1.5 rounded-lg", descMissing && "ring-2 ring-rose-500/60 ring-offset-4 ring-offset-card")}>
                     {SLIP_KINDS.map((chip, i) => {
                       const on = slips[i] > 0;
@@ -787,9 +723,9 @@ export function VoucherCheckView() {
                 </div>
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="v-cost"><StepNo n={4} />ยอดเงินในใบ <span className="font-normal text-faint">— แก้เองได้ถ้าใบไม่ตรงอัตรา</span></Label>
+                  <Label htmlFor="v-cost">ยอดเงิน</Label>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Input id="v-cost" ref={costRef} value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" placeholder="เช่น 200+321"
+                    <Input id="v-cost" ref={costRef} value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" placeholder="200"
                       className="h-10 w-48 text-right font-medium tabular-nums" aria-invalid={costBad || undefined} aria-describedby="v-cost-total" />
                     {cost.includes("+") && (
                       <span id="v-cost-total" className="text-sm tabular-nums">
@@ -807,13 +743,13 @@ export function VoucherCheckView() {
 
                 <div className="grid gap-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="v-job" className="whitespace-nowrap"><StepNo n={5} />Job # <span className="font-normal text-faint">— ไม่บังคับ</span></Label>
+                    <Label htmlFor="v-job" className="whitespace-nowrap">Job # <span className="font-normal text-faint">(ไม่บังคับ)</span></Label>
                     {!job.trim() && preview?.excelJob && (
                       <button type="button" tabIndex={-1} onClick={() => setJob(preview.excelJob)}
                         className="shrink-0 text-xs text-brand underline-offset-4 hover:underline">เติม {preview.excelJob} จากไฟล์</button>
                     )}
                   </div>
-                  <Input id="v-job" value={job} onChange={(e) => setJob(e.target.value)} placeholder="ใบไม่มีให้เว้นว่าง • พิมพ์ 6 หลักได้"
+                  <Input id="v-job" value={job} onChange={(e) => setJob(e.target.value)}
                     className="h-10 tabular-nums" aria-invalid={jobBad || undefined} />
                   {job.trim() && preview?.expandedJob && preview.expandedJob !== job.trim().toUpperCase() && (
                     <p className="text-xs text-faint tabular-nums">ใช้เทียบเป็น <span className="font-medium text-foreground">{preview.expandedJob}</span></p>
@@ -821,11 +757,11 @@ export function VoucherCheckView() {
                 </div>
 
                 {/* ผลเทียบสด: ที่กรอก vs ไฟล์ Excel */}
-                <div className="overflow-hidden rounded-lg border border-border" aria-live="polite">
+                <div className={cn("overflow-hidden rounded-lg border border-border", !preview && "hidden")} aria-live="polite">
                   <div className={cn("flex items-center gap-2 border-b px-3 py-2 text-sm font-medium",
                     preview ? TONES[summaryTone] : "border-border bg-muted/40 font-normal text-muted-foreground")}>
-                    {!preview ? "พิมพ์ HAWB แล้วระบบจะเทียบกับไฟล์ Excel ให้ทันที"
-                      : summaryTone === "ok" ? <><CheckCheck className="size-4 shrink-0" />{desc ? "ตรงกับไฟล์ทุกช่อง — กด Enter บันทึกได้เลย" : "ตรงกับไฟล์ — เหลือเลือก Description ตามใบ"}</>
+                    {!preview ? null
+                      : summaryTone === "ok" ? <><CheckCheck className="size-4 shrink-0" />{desc ? "ตรงกับไฟล์ทุกช่อง" : "ตรงกับไฟล์ — เหลือเลือก Description ตามใบ"}</>
                       : <><TriangleAlert className="size-4 shrink-0" /><span className="min-w-0 flex-1">{summaryTone === "bad" ? "มีช่องที่ไม่ตรงกับไฟล์ — เช็คใบอีกครั้ง" : "มีช่องที่ต้องดูอีกที"}</span><Tags tags={voucherTags(preview)} compact /></>}
                   </div>
                   {preview && (
@@ -859,7 +795,7 @@ export function VoucherCheckView() {
                   )}
                   {preview?.suggestion && (
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-1.5 text-xs text-blue-700 dark:text-blue-400">
-                      <span>💡 {preview.suggestion}</span>
+                      <span className="flex items-center gap-1.5"><Lightbulb className="size-3.5" />{preview.suggestion}</span>
                       {previewHawb && (
                         <Button type="button" size="xs" variant="outline" onClick={() => { setHawb(previewHawb); hawbRef.current?.focus(); }}>
                           <Check />ใช้ {previewHawb}
@@ -869,10 +805,7 @@ export function VoucherCheckView() {
                   )}
                 </div>
 
-                <Button ref={submitRef} type="submit" className="h-10 w-full"><CornerDownLeft />{editingIndex >= 0 ? "บันทึกการแก้ไข (Enter)" : "บันทึกใบนี้ (Enter)"}</Button>
-                <p className="text-center text-xs text-faint">
-                  <kbd className="rounded border border-border bg-muted px-1">Enter</kbd> บันทึก • <kbd className="rounded border border-border bg-muted px-1">Tab</kbd> ไปช่องถัดไป • <kbd className="rounded border border-border bg-muted px-1">Alt</kbd>+1–4 เลือก Description
-                </p>
+                <Button ref={submitRef} type="submit" className="h-10 w-full"><CornerDownLeft />{editingIndex >= 0 ? "บันทึกการแก้ไข" : "บันทึกใบนี้"}</Button>
               </form>
             </CardContent>
           </Card>
@@ -909,11 +842,11 @@ export function VoucherCheckView() {
                 : e.result.summary.startsWith("✓") ? undefined : "bg-rose-500/[0.04]")}
               empty="ไม่พบใบที่ตรงกับเงื่อนไข" />
           ) : (
-            <EmptyState icon={<ListChecks />} title="ยังไม่ได้บันทึกใบ Voucher">กด ✓ ตรง ที่รายการด้านซ้าย หรือกรอกข้อมูลที่ฟอร์มด้านขวาแล้วกด Enter</EmptyState>
+            <EmptyState icon={<ListChecks />} title="ยังไม่ได้บันทึกใบ Voucher" />
           )}
           {visible.some((e) => e.result.suggestion) && (
             <div className="rounded-lg border border-border bg-card p-3 text-xs">
-              <p className="mb-1.5 font-medium">💡 คำแนะนำ HAWB ที่น่าจะใช่ <span className="font-normal text-muted-foreground">— กด “ใช้” เพื่อแก้เลข HAWB ในใบนั้นทันที (เลิกทำได้)</span></p>
+              <p className="mb-1.5 flex items-center gap-1.5 font-medium"><Lightbulb className="size-3.5 text-amber-600 dark:text-amber-400" />HAWB ที่น่าจะใช่</p>
               <ul className="divide-y divide-border/60">
                 {visible.filter((e) => e.result.suggestion).slice(0, 5).map((e) => {
                   const w = suggestedHawb(e.result.suggestion);

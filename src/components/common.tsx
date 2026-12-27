@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { NAV } from "@/components/nav-items";
 import { isSlipCheck } from "@/lib/charges";
 import { isFlag } from "@/lib/normalize";
 
@@ -119,16 +118,11 @@ export function Tags({ tags, ok = "ผ่าน", compact = false }: { tags: Iss
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
-  // หน้าที่ชื่อตรงกับเมนู ใช้ไอคอนสีเดียวกับเมนู
-  const nav = NAV.find((n) => n.label === title);
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-center gap-3">
-        {nav && <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", nav.solid)}><nav.icon className="size-5" /></span>}
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-        </div>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="text-xl font-semibold">{title}</h1>
+        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

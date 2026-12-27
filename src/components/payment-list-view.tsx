@@ -8,7 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Dash, formatMoney, PageHeader, paymentTags, Pill, Tags, todayIso, TONES } from "@/components/common";
 import { DataTable, type Align, type Features } from "@/components/data-table";
-import { FileDrop, PASTE_TIP, PasteButton, UploadToolbar } from "@/components/file-drop";
+import { FileDrop, PasteButton, UploadToolbar } from "@/components/file-drop";
 import { useImport } from "@/components/import-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +54,6 @@ export function PaymentListView() {
   const addErrorLog = usePettyCashStore((s) => s.addErrorLog);
   const router = useRouter();
   const { busy, importFile, reimport, file, pasteFromClipboard } = useImport();
-  const pasteTip = <p className="text-sm text-slate-600 dark:text-zinc-300">{PASTE_TIP}</p>;
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   // คอลัมน์ภาษี: ซ่อนเองเมื่อทั้งงวดเป็น 0 / ว่าง ผู้ใช้กดเปิดดูเองได้
@@ -200,12 +199,11 @@ export function PaymentListView() {
   if (!payments.length) {
     return (
       <>
-        <PageHeader title="Payment List" description="ไฟล์จากทีม Consol • ระบบตรวจทุกแถวตามสูตรในแม่แบบ Excel" />
-        <div className="mx-auto max-w-3xl space-y-3">
+        <PageHeader title="Payment List" />
+        <div className="mx-auto max-w-2xl space-y-3">
           <FileDrop onFile={importFile} busy={busy} />
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <div className="flex justify-center">
             <PasteButton onClick={pasteFromClipboard} busy={busy} />
-            {pasteTip}
           </div>
         </div>
       </>
@@ -220,13 +218,13 @@ export function PaymentListView() {
 
   return (
     <>
-      <PageHeader title="Payment List" description="ไฟล์จากทีม Consol • ระบบตรวจทุกแถวตามสูตรในแม่แบบ Excel" />
+      <PageHeader title="Payment List" />
       <div className="space-y-3">
         <UploadToolbar onFile={importFile} busy={busy}>
           <PasteButton onClick={pasteFromClipboard} busy={busy} />
           {source && (
             <span className="flex min-w-0 items-center gap-2 text-sm">
-              <FileSpreadsheet className="size-4 shrink-0 text-brand" />
+              <FileSpreadsheet className="size-4 shrink-0 text-muted-foreground" />
               <span className="truncate font-medium" title={source.fileName}>{source.fileName}</span>
               <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">หัวตารางแถว {source.headerRow} • {payments.length.toLocaleString()} แถว</span>
             </span>
@@ -243,10 +241,9 @@ export function PaymentListView() {
           )}
           {source?.warnings.map((w) => <Pill key={w} tone="warn" className="h-auto py-0.5 whitespace-normal">⚠ {w}</Pill>)}
         </UploadToolbar>
-        {pasteTip}
 
         {newYear && (
-          <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-l-4 border-border border-l-blue-500 bg-card px-4 py-2.5 text-sm">
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-950 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100">
             <CalendarClock className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
             <span className="min-w-0 flex-1">ไฟล์มี HAWB ขึ้นต้น <b className="tabular-nums">{newYear.prefix}0</b> อยู่ {newYear.rows.toLocaleString()} แถว แต่ระบบยังตรวจเป็นปีเดิม ({settings.hawbPrefix}0) ถ้าขึ้นปีใหม่แล้วให้กดเปลี่ยน เลขของปีเดิมที่ค้างอยู่ยังใช้ได้</span>
             <Button size="sm" onClick={() => {
@@ -257,7 +254,7 @@ export function PaymentListView() {
           </div>
         )}
         {switchedOff.length > 0 && (
-          <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-l-4 border-border border-l-amber-500 bg-card px-4 py-2.5 text-sm">
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
             <TriangleAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <span className="min-w-0 flex-1">ตอนนี้ตรวจไม่ครบทุกข้อ: {switchedOff.join(" • ")}</span>
             <Link href="/settings" className="text-brand underline-offset-4 hover:underline">เปิด Settings</Link>
@@ -293,7 +290,7 @@ export function PaymentListView() {
           rowClassName={(l) => filter === "dup"
             ? (l.band ? "bg-muted/70" : undefined)
             : l.result.status === "ตรวจ" ? "bg-amber-500/[0.04]" : undefined}
-          empty={filter === "check" && !query ? "ไม่มีแถวที่ต้องตรวจ 🎉" : filter === "dup" && !query ? "ไม่มี HAWB ซ้ำในไฟล์ ✓" : "ไม่พบแถวที่ตรงกับเงื่อนไข"} />
+          empty={filter === "check" && !query ? "ไม่มีแถวที่ต้องตรวจ" : filter === "dup" && !query ? "ไม่มี HAWB ซ้ำในไฟล์" : "ไม่พบแถวที่ตรงกับเงื่อนไข"} />
       </div>
     </>
   );

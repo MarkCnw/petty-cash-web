@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleCheck, FileUp, Info, OctagonAlert, TriangleAlert } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Bar, BarChart, Cell, LabelList, Pie, PieChart, XAxis, YAxis } from "recharts";
@@ -23,11 +24,11 @@ const statusConfig = {
 const issueConfig = { count: { label: "จำนวนรายการ", color: "var(--chart-check)" } } satisfies ChartConfig;
 
 type BannerKind = "info" | "ok" | "warn" | "bad";
-const BANNER: Record<BannerKind, { icon: typeof Info; bar: string; icon_: string }> = {
-  info: { icon: Info, bar: "border-l-blue-500", icon_: "text-blue-600 dark:text-blue-400" },
-  ok: { icon: CircleCheck, bar: "border-l-emerald-500", icon_: "text-emerald-600 dark:text-emerald-400" },
-  warn: { icon: TriangleAlert, bar: "border-l-amber-500", icon_: "text-amber-600 dark:text-amber-400" },
-  bad: { icon: OctagonAlert, bar: "border-l-rose-500", icon_: "text-rose-600 dark:text-rose-400" },
+const BANNER: Record<BannerKind, { icon: typeof Info; box: string; icon_: string }> = {
+  info: { icon: Info, box: "border-border bg-card", icon_: "text-muted-foreground" },
+  ok: { icon: CircleCheck, box: "border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10", icon_: "text-emerald-600 dark:text-emerald-400" },
+  warn: { icon: TriangleAlert, box: "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10", icon_: "text-amber-600 dark:text-amber-400" },
+  bad: { icon: OctagonAlert, box: "border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10", icon_: "text-rose-600 dark:text-rose-400" },
 };
 const BANNER_BUTTON =
   "border border-slate-200 bg-white text-slate-700 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-50";
@@ -35,17 +36,12 @@ const BANNER_BUTTON =
 /** ย่อชื่อหมวดให้พอดีแกน (ชื่อเต็มอยู่ใน Tooltip) */
 const shortLabel = (label: string) => label.replace(/^ใบ Voucher:/, "Voucher:");
 
-const ACCENT: Record<Tone, string> = {
-  info: "bg-blue-500", ok: "bg-emerald-500", warn: "bg-amber-500", bad: "bg-rose-500", neutral: "bg-zinc-400",
-};
-
 function Kpi({ label, value, context, tone }: { label: string; value: string; context: string; tone: Tone }) {
   return (
-    <Card className="relative gap-0 overflow-hidden py-0">
-      <span className={cn("absolute inset-x-0 top-0 h-1", ACCENT[tone])} aria-hidden />
-      <CardContent className="space-y-1 p-4 pt-5">
+    <Card className="gap-0 py-0">
+      <CardContent className="space-y-1 p-4">
         <p className="text-[13px] text-muted-foreground">{label}</p>
-        <p className={cn("text-[28px] leading-9 font-bold tracking-tight tabular-nums", TEXT_TONES[tone === "info" ? "neutral" : tone])}>{value}</p>
+        <p className={cn("text-[26px] leading-9 font-semibold tabular-nums", TEXT_TONES[tone === "info" ? "neutral" : tone])}>{value}</p>
         <p className="text-xs text-muted-foreground tabular-nums">{context}</p>
       </CardContent>
     </Card>
@@ -77,30 +73,35 @@ export function DashboardView() {
 
   return (
     <div className="space-y-5">
-      <div role="status" className={cn("flex flex-wrap items-center gap-3 rounded-lg border border-l-4 border-border bg-card px-4 py-3", banner.bar)}>
-        <banner.icon className={cn("size-5 shrink-0", banner.icon_)} />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">
-            {kind === "info" && "รออัปโหลดไฟล์ Consol"}
-            {kind === "ok" && "ตรวจผ่านครบ 100% — ยอดตรงกันสมบูรณ์ พร้อมส่งการเงิน"}
-            {partial && "ผ่านทุกข้อที่เปิดตรวจ แต่มีข้อที่ปิดไว้"}
-            {!partial && (kind === "warn" || kind === "bad") && <>ยังมีรายการต้องแก้ <span className="tabular-nums">{s.pendingCount.toLocaleString()}</span> รายการ</>}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {kind === "info" && "นำเข้าไฟล์ที่หน้า Payment List เพื่อเริ่มตรวจ ระบบตรวจทุกแถวตามสูตรในแม่แบบ Excel"}
-            {kind === "ok" && `${source?.fileName ?? ""}${source?.filter ? ` • ${source.filter}` : ""} • ${checked.toLocaleString()} รายการ`}
-            {partial && `${switchedOff.join(" • ")} — เปิดคืนที่หน้า Settings ก่อนส่งการเงิน`}
-            {!partial && (kind === "warn" || kind === "bad") && <span className="tabular-nums">Payment List {s.checkCount.toLocaleString()} แถว • ใบ Voucher ไม่ตรง {voucherPending.toLocaleString()} ใบ • ผลต่าง {formatMoney(s.difference)} บาท</span>}
-          </p>
+      {kind === "info" ? (
+        <div role="status" className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4">
+          <Image src="/brand/portrait.jpg" alt="" width={56} height={56} className="size-14 rounded-full object-cover object-top" />
+          <p className="min-w-0 flex-1 font-medium">ยังไม่มีไฟล์ Consol</p>
+          <Link href="/payment-list" className={buttonVariants()}><FileUp />นำเข้าไฟล์</Link>
         </div>
-        {kind === "info" && <Link href="/payment-list" className={buttonVariants()}><FileUp />อัปโหลดไฟล์</Link>}
-        {(kind === "warn" || kind === "bad") && (
-          <div className="flex gap-2">
-            {s.checkCount > 0 && <Link href="/payment-list" className={cn(buttonVariants({ variant: "outline", size: "sm" }), BANNER_BUTTON)}>ดู Payment List</Link>}
-            {s.expenseCount > s.voucherCount && <Link href="/voucher-check" className={cn(buttonVariants({ variant: "outline", size: "sm" }), BANNER_BUTTON)}>กรอกใบ Voucher</Link>}
+      ) : (
+        <div role="status" className={cn("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", banner.box)}>
+          <banner.icon className={cn("size-5 shrink-0", banner.icon_)} />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              {kind === "ok" && (partial ? "ผ่านทุกข้อที่เปิดตรวจ แต่มีข้อที่ปิดไว้" : "ตรวจผ่านครบ ยอดตรงกัน พร้อมส่งการเงิน")}
+              {!partial && (kind === "warn" || kind === "bad") && <>ยังมีรายการต้องแก้ <span className="tabular-nums">{s.pendingCount.toLocaleString()}</span> รายการ</>}
+              {partial && kind !== "ok" && "ผ่านทุกข้อที่เปิดตรวจ แต่มีข้อที่ปิดไว้"}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {kind === "ok" && !partial && `${source?.fileName ?? ""}${source?.filter ? ` • ${source.filter}` : ""} • ${checked.toLocaleString()} รายการ`}
+              {partial && switchedOff.join(" • ")}
+              {!partial && (kind === "warn" || kind === "bad") && <span className="tabular-nums">Payment List {s.checkCount.toLocaleString()} แถว • ใบ Voucher ไม่ตรง {voucherPending.toLocaleString()} ใบ • ผลต่าง {formatMoney(s.difference)} บาท</span>}
+            </p>
           </div>
-        )}
-      </div>
+          {(kind === "warn" || kind === "bad") && (
+            <div className="flex gap-2">
+              {s.checkCount > 0 && <Link href="/payment-list" className={cn(buttonVariants({ variant: "outline", size: "sm" }), BANNER_BUTTON)}>ดู Payment List</Link>}
+              {s.expenseCount > s.voucherCount && <Link href="/voucher-check" className={cn(buttonVariants({ variant: "outline", size: "sm" }), BANNER_BUTTON)}>กรอกใบ Voucher</Link>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi tone="info" label="รายการที่ตรวจทั้งหมด" value={checked.toLocaleString()} context={`ยอดรวม ${formatMoney(s.expenseTotal)} บาท`} />
@@ -114,12 +115,9 @@ export function DashboardView() {
       <Card className="gap-0 py-0">
         <CardContent className="space-y-2.5 px-5 py-3.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <p className="text-sm font-medium">ความคืบหน้าการกระทบยอด</p>
-              <p className="text-xs text-muted-foreground">รายการค่าใช้จ่ายที่มีใบ Expenses Voucher รองรับแล้ว</p>
-            </div>
+            <p className="text-sm font-medium">มีใบ Voucher รองรับแล้ว</p>
             <p className="text-sm text-muted-foreground tabular-nums">
-              <span className="text-2xl font-bold text-foreground">{coveragePct}%</span> • {covered.toLocaleString()} จาก {s.expenseCount.toLocaleString()} รายการ
+              <span className="text-xl font-semibold text-foreground">{coveragePct}%</span> • {covered.toLocaleString()} จาก {s.expenseCount.toLocaleString()} รายการ
             </p>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={coveragePct} aria-label="มีใบ Voucher รองรับแล้ว">
@@ -131,8 +129,7 @@ export function DashboardView() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">สถานะรายการใน Payment List</CardTitle>
-            <CardDescription>ผ่านทุกข้อ เทียบกับรายการที่ต้องตรวจ</CardDescription>
+            <CardTitle className="text-sm">สถานะ Payment List</CardTitle>
           </CardHeader>
           <CardContent>
             {checked ? (
@@ -145,7 +142,7 @@ export function DashboardView() {
                   </PieChart>
                 </ChartContainer>
                 <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-                  <div><p className="text-3xl font-bold tabular-nums">{pct(s.okCount)}%</p><p className="text-xs text-muted-foreground">ผ่าน</p></div>
+                  <div><p className="text-3xl font-semibold tabular-nums">{pct(s.okCount)}%</p><p className="text-xs text-muted-foreground">ผ่าน</p></div>
                 </div>
               </div>
             ) : <p className="grid h-60 place-items-center text-sm text-muted-foreground">ยังไม่มีข้อมูล</p>}
@@ -164,8 +161,11 @@ export function DashboardView() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">ปัญหาที่พบ แยกตามประเภท</CardTitle>
-            <CardDescription>{s.categories.length} หมวดตรวจสอบ เรียงจากมากไปน้อย • <span className="text-amber-600 dark:text-amber-400">■</span> Payment List <span className="text-rose-600 dark:text-rose-400">■</span> ใบ Voucher</CardDescription>
+            <CardTitle className="text-sm">ปัญหาที่พบ</CardTitle>
+            <CardDescription className="flex items-center gap-3 text-xs">
+              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[var(--chart-check)]" />Payment List</span>
+              <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[var(--chart-bad)]" />ใบ Voucher</span>
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={issueConfig} className="aspect-auto h-[420px] w-full">
@@ -196,8 +196,7 @@ export function DashboardView() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">กระทบยอด: ไฟล์ Excel เทียบใบ Expenses Voucher</CardTitle>
-          <CardDescription>ข้อมูลจากหน้า Voucher Check</CardDescription>
+          <CardTitle className="text-sm">กระทบยอด ไฟล์ Excel กับใบ Voucher</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-px overflow-hidden rounded-lg border border-border bg-border p-0 sm:grid-cols-2 lg:grid-cols-4 mx-6">
           {([
@@ -210,7 +209,7 @@ export function DashboardView() {
           ] as [string, string, string, Tone | "muted"][]).map(([label, value, sub, tone]) => (
             <div key={label} className={cn("bg-card p-4", tone === "bad" && "bg-rose-50 dark:bg-rose-500/10")}>
               <p className="text-[13px] text-muted-foreground">{label}</p>
-              <p className={cn("mt-1 text-xl font-bold tabular-nums", tone === "muted" ? "text-slate-600 dark:text-zinc-300" : TEXT_TONES[tone])}>{value}</p>
+              <p className={cn("mt-1 text-xl font-semibold tabular-nums", tone === "muted" ? "text-slate-600 dark:text-zinc-300" : TEXT_TONES[tone])}>{value}</p>
               <p className="text-xs text-muted-foreground tabular-nums">{sub}</p>
             </div>
           ))}

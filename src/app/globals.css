@@ -92,7 +92,7 @@
   --sidebar-accent-foreground: #0f172a;
   --sidebar-border: #e2e8f0;
   --sidebar-ring: #2563eb;
-  --font-sans: var(--font-inter), var(--font-plex-thai), system-ui, sans-serif;
+  --font-sans: var(--font-plex-thai), system-ui, sans-serif;
 }
 
 /* Dark — Modern Charcoal (ไม่มีดำสนิท) */
@@ -143,7 +143,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11", "ss01";
   }
   html {
     @apply font-sans;

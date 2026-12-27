@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { Calendar as CalendarClock, CopyFile as CopyX, View as Eye, ViewOff as EyeOff, DataTable as FileSpreadsheet, Filter, Add as Plus, Search, WarningAlt as TriangleAlert, Close as X } from "@carbon/icons-react";
+import { Calendar as CalendarClock, CopyFile as CopyX, View as Eye, ViewOff as EyeOff, Filter, Add as Plus, Search, WarningAlt as TriangleAlert, Close as X } from "@carbon/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { Dash, formatMoney, PageHeader, paymentTags, Pill, Tags, todayIso, TONES
 import { DataTable, type Align, type Features } from "@/components/data-table";
 import { FileDrop, PasteButton, UploadToolbar } from "@/components/file-drop";
 import { useImport } from "@/components/import-provider";
+import { ExcelIcon } from "@/components/excel-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -224,7 +225,7 @@ export function PaymentListView() {
           <PasteButton onClick={pasteFromClipboard} busy={busy} />
           {source && (
             <span className="flex min-w-0 items-center gap-2 text-sm" title={`${source.fileName}\nหัวตารางแถว ${source.headerRow} • ${payments.length.toLocaleString()} แถว`}>
-              <FileSpreadsheet className="size-4 shrink-0 text-muted-foreground" />
+              <ExcelIcon className="size-5 shrink-0" />
               <span className="truncate font-medium">{source.fileName}</span>
             </span>
           )}

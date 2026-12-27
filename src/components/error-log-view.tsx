@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { ListChecked as CheckCheck, Copy, Add as ListPlus, Email as Mail, DocumentTasks as NotebookPen, Add as Plus, TrashCan as Trash2, WarningAlt as TriangleAlert } from "@carbon/icons-react";
+import { ListChecked as CheckCheck, Copy, Add as ListPlus, Email as Mail, TaskView as NotebookPen, Add as Plus, TrashCan as Trash2, WarningAlt as TriangleAlert } from "@carbon/icons-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, Pill, todayIso, type Tone } from "@/components/common";

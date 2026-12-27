@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Filter, TriangleAlert } from "lucide-react";
+import { CalendarDotsIcon as CalendarDays, FunnelIcon as Filter, WarningIcon as TriangleAlert } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { PendingImport } from "@/components/file-drop";
 import { Button } from "@/components/ui/button";

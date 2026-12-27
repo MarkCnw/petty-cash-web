@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { Building2, Check, CheckCheck, CornerDownLeft, Lightbulb, ListChecks, Minus, Pencil, Plus, Search, Trash2, TriangleAlert, X } from "lucide-react";
+import { BuildingsIcon as Building2, CheckIcon as Check, ChecksIcon as CheckCheck, ArrowElbowDownLeftIcon as CornerDownLeft, LightbulbIcon as Lightbulb, ListChecksIcon as ListChecks, MinusIcon as Minus, PencilSimpleIcon as Pencil, PlusIcon as Plus, MagnifyingGlassIcon as Search, TrashIcon as Trash2, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";

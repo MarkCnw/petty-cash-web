@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, X } from "lucide-react";
+import { CalendarDotsIcon as CalendarDays, XIcon as X } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 /** YYYY-MM-DD → DD/MM/YYYY (รูปแบบเดียวกับหน้า Payment List) */

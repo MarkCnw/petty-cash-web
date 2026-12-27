@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { CalendarClock, CopyX, Eye, EyeOff, FileSpreadsheet, Filter, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { CalendarDotsIcon as CalendarClock, CopySimpleIcon as CopyX, EyeIcon as Eye, EyeSlashIcon as EyeOff, FileXlsIcon as FileSpreadsheet, FunnelIcon as Filter, PlusIcon as Plus, MagnifyingGlassIcon as Search, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";

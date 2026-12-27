@@ -1,7 +1,7 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import { CheckCheck, Copy, ListPlus, Mail, NotebookPen, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ChecksIcon as CheckCheck, CopyIcon as Copy, ListPlusIcon as ListPlus, EnvelopeSimpleIcon as Mail, NotePencilIcon as NotebookPen, PlusIcon as Plus, TrashIcon as Trash2, WarningIcon as TriangleAlert } from "@phosphor-icons/react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, Pill, todayIso, type Tone } from "@/components/common";

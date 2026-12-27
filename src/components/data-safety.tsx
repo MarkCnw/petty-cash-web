@@ -1,6 +1,6 @@
 "use client";
 
-import { DatabaseBackup, Download, OctagonAlert, X } from "lucide-react";
+import { DatabaseIcon as DatabaseBackup, DownloadSimpleIcon as Download, WarningOctagonIcon as OctagonAlert, XIcon as X } from "@phosphor-icons/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { downloadBackup, useLastBackup } from "@/components/backup-card";

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ReceiptIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -22,14 +22,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ImportProvider>
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-border bg-background">
-        <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-6 px-4 md:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Image src="/brand/avatar.jpg" alt="" width={32} height={32} priority className="size-8 rounded-full object-cover ring-1 ring-border" />
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-6 px-4 md:h-14 md:flex-nowrap md:px-6">
+          <Link href="/" className="flex h-14 shrink-0 items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="grid size-8 place-items-center rounded-full bg-foreground text-background"><ReceiptIcon weight="fill" className="size-4" /></span>
             <span className="text-[15px] font-semibold whitespace-nowrap">Petty Cash Checker</span>
           </Link>
 
-          <nav aria-label="เมนูหลัก" className="-mb-px flex h-full min-w-0 flex-1 gap-1 overflow-x-auto">
-            {NAV.map(({ href, label }) => {
+          <nav aria-label="เมนูหลัก" className="order-last -mb-px flex h-11 w-full min-w-0 gap-1 overflow-x-auto md:order-none md:h-full md:w-auto md:flex-1">
+            {NAV.map(({ href, label, icon: Icon }) => {
               const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
               const n = hydrated ? badges[href] ?? 0 : 0;
               return (
@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     "flex h-full shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm transition-colors outline-none focus-visible:bg-muted",
                     active ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                   )}>
+                  <Icon weight={active ? "fill" : "duotone"} className="size-[18px] shrink-0" />
                   {label}
                   {n > 0 && (
                     <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-medium tabular-nums",
@@ -50,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center">
+          <div className="ml-auto flex shrink-0 items-center">
             <ThemeToggle />
           </div>
         </div>

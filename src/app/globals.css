@@ -54,7 +54,7 @@
 /* Light — Executive Daylight */
 :root {
   color-scheme: light;
-  --background: #f8fafc;
+  --background: #f4f4f3;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
@@ -84,6 +84,18 @@
   --chart-4: #f43f5e;
   --chart-5: #8b5cf6;
   --radius: 0.625rem;
+  /* พาสเทลของ Dashboard: พื้นการ์ด + สีเข้มคู่กันสำหรับกราฟ */
+  --mint: #d2e4e1;
+  --pink: #fdd7e7;
+  --butter: #fde6a8;
+  --lilac: #d8cbe8;
+  --sky: #d3e3f8;
+  --ink: #16181d;
+  --mint-strong: #3f8f85;
+  --pink-strong: #d9578f;
+  --butter-strong: #d99a1c;
+  --lilac-strong: #7d63ab;
+  --sky-strong: #4a7cc4;
   --sidebar: #ffffff;
   --sidebar-foreground: #0f172a;
   --sidebar-primary: #1e3a8a;
@@ -127,6 +139,17 @@
   --chart-3: #f59e0b;
   --chart-4: #fb7185;
   --chart-5: #a78bfa;
+  --mint: #1f3835;
+  --pink: #43242f;
+  --butter: #41341a;
+  --lilac: #302941;
+  --sky: #1f2f47;
+  --ink: #f4f4f5;
+  --mint-strong: #6cc4b8;
+  --pink-strong: #f08bb5;
+  --butter-strong: #f0c054;
+  --lilac-strong: #b39ddb;
+  --sky-strong: #8ab4f0;
   --sidebar: #18181b;
   --sidebar-foreground: #f4f4f5;
   --sidebar-primary: #3b82f6;

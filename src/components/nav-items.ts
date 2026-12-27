@@ -1,9 +1,9 @@
-import { ClipboardCheck, FileSpreadsheet, LayoutDashboard, NotebookPen, Settings, type LucideIcon } from "lucide-react";
+import { ClipboardTextIcon as ClipboardCheck, FileXlsIcon as FileSpreadsheet, SquaresFourIcon as LayoutDashboard, NotePencilIcon as NotebookPen, GearSixIcon as Settings, type Icon } from "@phosphor-icons/react";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: Icon;
 }
 
 /** เมนูหลัก */

@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon as Trash2 } from "@phosphor-icons/react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { formatMoney } from "@/components/common";
@@ -25,7 +25,7 @@ export function HistoryCard({ current }: { current: { rows: number; flagged: num
   const shown = data.slice(-CHART_PERIODS);
 
   return (
-    <Card>
+    <Card className="rounded-3xl ring-0">
       <CardHeader>
         <CardTitle className="text-sm">ประวัติรายงวด</CardTitle>
         <CardDescription className="text-xs">% แถวที่ต้องตรวจ ของแต่ละงวด</CardDescription>

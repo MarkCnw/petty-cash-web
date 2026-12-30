@@ -41,6 +41,8 @@ export function parseBackup(text: string): { savedAt: string; data: PersistedDat
   rows(data, "vouchers", ["hawbInput", "consigneeInput", "jobInput"], true, ["descriptionInput"]);
   rows(data, "errorLog", ["hawb", "errorType", "detail"]);
   rows(data, "history", ["closedAt", "name"], false);
+  rows(data, "paperAlerts", ["kind", "company", "typed"], false);
+  if (data.checkTime != null && !isObject(data.checkTime)) throw new BackupError("ข้อมูลเวลาตรวจในไฟล์สำรองเสียหาย");
   if (data.settings !== undefined && !isObject(data.settings)) throw new BackupError("ข้อมูลตั้งค่าในไฟล์สำรองเสียหาย");
   if (data.source != null && !isObject(data.source)) throw new BackupError("ข้อมูลแหล่งไฟล์ในไฟล์สำรองเสียหาย");
   return { savedAt: typeof file.savedAt === "string" ? file.savedAt : "", data: data as unknown as PersistedData };

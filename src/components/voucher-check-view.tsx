@@ -17,11 +17,13 @@ import { descriptionLabel, expectedByDescription, isSlipCheck, manySlips, SLIP_K
 import { parseAmount } from "@/lib/error-log";
 import { settledByPaper } from "@/lib/extra-checks";
 import { normCode, sameAmount } from "@/lib/normalize";
-import type { VoucherResult, VoucherRow } from "@/lib/types";
+import type { PaperAlert, VoucherResult, VoucherRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { validate } from "@/lib/validator";
 import { duplicateTitle, otherRowsText } from "@/lib/hawb-duplicates";
 import { sheetRow } from "@/lib/sheet-row";
+import { alertSummary, findElsewhere, maskDigits, maskHawb, matchPaperHawb, PAPER_DIGITS, similarCount } from "@/lib/paper-hawb";
+import { pointText } from "@/lib/point-text";
 import { groupPending, pendingVouchers, pointsToCheck, voucherFromPending, type PendingGroup, type PendingItem } from "@/lib/voucher-queue";
 import { usePettyCashStore } from "@/store/usePettyCashStore";
 
@@ -94,17 +96,96 @@ function JobTag({ jobs }: { jobs: string[] }) {
   );
 }
 
+/**
+ * ช่องพิมพ์เลข HAWB ตามใบกระดาษ (หนึ่งช่องต่อหนึ่งแผ่น) — พิมพ์แล้วระบบจึงเปิดเลขและให้กด "ตรง"
+ * พิมพ์ครบแล้วไม่พบ = เลขบนใบกับในไฟล์ไม่ตรงกัน ให้เปิดฟอร์มบันทึกว่าไม่ตรง
+ * ทางลัด (ไม่บังคับ): พิมพ์ยอดบนใบต่อในช่องเดียวกันแล้วกด Enter ถ้าตรงบันทึกเลย
+ */
+function PaperHawbInput({ label, items, elsewhere, onFound, onMissing, onAmountOk, onAmountWrong, onWarn }: {
+  label: string; items: PendingItem[]; elsewhere: (typed: string) => string; onFound: (hawb: string) => void; onMissing: (typed: string) => void;
+  onAmountOk: (item: PendingItem) => void; onAmountWrong: (item: PendingItem, paper: number) => void;
+  onWarn: (kind: PaperAlert["kind"], typed: string, onPaper: boolean) => void;
+}) {
+  const [value, setValue] = useState("");
+  /** แถวที่เพิ่งเปิดเลข ใช้รับยอดของแถวนั้น */
+  const [lastHawb, setLastHawb] = useState("");
+  const [wrongAmount, setWrongAmount] = useState<number | null>(null);
+  const hawbs = items.map((i) => i.hawb);
+  const last = items.find((i) => i.hawb === lastHawb);
+  // มีจุด จุลภาค หรือ + = กำลังพิมพ์ยอด ไม่ใช่เลข HAWB
+  const isAmount = (text: string) => /[.,+]/.test(text);
+  const match = isAmount(value) ? null : matchPaperHawb(value, hawbs);
+  const id = useId();
+  const amountKey = (item: PendingItem, amount: number) => `${item.hawb} ${formatMoney(amount)}`;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-3 py-2">
+      <Label htmlFor={id} className="text-xs whitespace-nowrap text-muted-foreground">เลข HAWB บนใบ ({PAPER_DIGITS} หลัก)</Label>
+      <Input id={id} value={value} inputMode="numeric" autoComplete="off" className="h-8 w-40 font-medium tracking-wide tabular-nums"
+        aria-label={`พิมพ์เลข HAWB จากใบของ ${label}`} aria-invalid={match?.status === "none" || wrongAmount !== null || undefined}
+        onChange={(e) => {
+          const next = e.target.value;
+          const result = isAmount(next) ? null : matchPaperHawb(next, hawbs);
+          setWrongAmount(null);
+          if (result?.status === "found") {
+            onFound(result.hawb);
+            setLastHawb(result.hawb);
+            return setValue("");
+          }
+          setValue(next);
+          const code = normCode(next);
+          if (result?.status === "none" && /^(\d{6}|.{12,})$/.test(code)) onWarn("hawb", code, false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const amount = parseAmount(value);
+          if (!last || amount === null || amount <= 0 || /^\d{6,}$/.test(normCode(value))) return;
+          if (Math.abs(amount - last.amount) < 0.005) {
+            setValue("");
+            setLastHawb("");
+            return onAmountOk(last);
+          }
+          setWrongAmount(amount);
+          onWarn("amount", amountKey(last, amount), false);
+        }} />
+      {last && wrongAmount === null && match?.status !== "none" && (
+        <span className="text-xs text-muted-foreground">ดู Description ของ {last.hawb.slice(-PAPER_DIGITS)} แล้วพิมพ์ยอดบนใบ กด Enter = บันทึกเลย (ไม่บังคับ)</span>
+      )}
+      {last && wrongAmount !== null && (
+        <>
+          <span role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">ยอด {formatMoney(wrongAmount)} ไม่ตรงกับไฟล์ {formatMoney(last.amount)} — ดูใบอีกครั้ง</span>
+          <Button type="button" size="xs" variant="outline" onClick={() => {
+            onWarn("amount", amountKey(last, wrongAmount), true);
+            onAmountWrong(last, wrongAmount); setLastHawb("");
+            setValue("");
+            setWrongAmount(null);
+          }}><Pencil />ใบเขียนยอดนี้จริง</Button>
+        </>
+      )}
+      {match?.status === "many" && <span className="text-xs text-amber-700 dark:text-amber-400">เลขท้ายนี้มีหลายรายการ พิมพ์เลขเต็ม</span>}
+      {match?.status === "none" && (
+        <>
+          <span role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">ไม่มีเลขนี้ในแผ่นนี้ — ดูใบอีกครั้ง</span>
+          {elsewhere(value) && <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{elsewhere(value)}</span>}
+          <Button type="button" size="xs" variant="outline" onClick={() => { onWarn("hawb", normCode(value), true); onMissing(value); setValue(""); }}><Pencil />ใบเขียนเลขนี้จริง</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** HAWB ขึ้นในไฟล์หลายแถว — บอกเลขแถวจริงในไฟล์ Excel */
 function DuplicatePill({ hawb, rowNumbers }: { hawb: string; rowNumbers: number[] }) {
   return <Pill tone="bad" className="h-5" title={duplicateTitle(hawb, rowNumbers)}>ซ้ำในไฟล์ {otherRowsText(rowNumbers)}</Pill>;
 }
 
-/** เน้นเลข 6 หลักท้าย ให้เทียบกับใบกระดาษที่เขียนแค่ 6 หลัก */
-function HawbCode({ hawb }: { hawb: string }) {
+/** เน้นเลข 6 หลักท้าย ให้เทียบกับใบกระดาษที่เขียนแค่ 6 หลัก (ยังไม่พิมพ์จากใบ = ปิดไว้) */
+function HawbCode({ hawb, hidden }: { hawb: string; hidden: boolean }) {
+  const shown = hidden ? maskHawb(hawb) : hawb;
   return (
     <span className="whitespace-nowrap tabular-nums">
-      <span className="text-xs text-slate-500 dark:text-zinc-400">{hawb.slice(0, -6)}</span>
-      <span className="text-[15px] font-semibold tracking-wide text-slate-900 dark:text-zinc-50">{hawb.slice(-6)}</span>
+      <span className="text-xs text-slate-500 dark:text-zinc-400">{shown.slice(0, -6)}</span>
+      <span className="text-[15px] font-semibold tracking-wide text-slate-900 dark:text-zinc-50">{shown.slice(-6)}</span>
     </span>
   );
 }
@@ -149,6 +230,8 @@ export function VoucherCheckView() {
   const voucherResults = usePettyCashStore((s) => s.results.vouchers);
   const settings = usePettyCashStore((s) => s.settings);
   const addVoucher = usePettyCashStore((s) => s.addVoucher);
+  const paperAlerts = usePettyCashStore((s) => s.paperAlerts);
+  const notePaperAlert = usePettyCashStore((s) => s.notePaperAlert);
   const addVouchers = usePettyCashStore((s) => s.addVouchers);
   const removeVoucher = usePettyCashStore((s) => s.removeVoucher);
   const insertVoucher = usePettyCashStore((s) => s.insertVoucher);
@@ -178,6 +261,11 @@ export function VoucherCheckView() {
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [query, setQuery] = useState("");
   const [queueQuery, setQueueQuery] = useState("");
+  /** HAWB ที่พิมพ์เลขจากใบมาตรงแล้ว จึงเปิดเลขและกด "ตรง" ได้ */
+  const [typedFromPaper, setTypedFromPaper] = useState<ReadonlySet<string>>(() => new Set());
+  const seen = (hawb: string) => typedFromPaper.has(hawb);
+  const touchCheck = usePettyCashStore((s) => s.touchCheck);
+  const markSeen = (hawb: string) => { touchCheck(); setTypedFromPaper((old) => new Set(old).add(hawb)); };
   const hawbRef = useRef<HTMLInputElement>(null);
   const consigneeRef = useRef<HTMLInputElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
@@ -188,6 +276,7 @@ export function VoucherCheckView() {
 
   const pending = useMemo(() => pendingVouchers(payments, paymentResults), [payments, paymentResults]);
   const groups = useMemo(() => groupPending(pending), [pending]);
+  const similar = useMemo(() => new Map(groups.map((g) => [g.key, similarCount(g.items.map((i) => i.hawb))])), [groups]);
   // HAWB ทั้งหมดที่มีค่าใช้จ่าย (ต้องมีใบ Voucher) ใช้คิดความคืบหน้า
   const totalNeeded = useMemo(() => {
     const set = new Set<string>();
@@ -221,7 +310,8 @@ export function VoucherCheckView() {
 
   const typed = normCode(hawb);
   const suggestions = useMemo(() => {
-    if (typed.length < 3 || catalog.some((c) => c.w === typed)) return [];
+    // แนะนำเมื่อพิมพ์ครบ 6 ตัว ไม่ให้เลือกเลขใกล้เคียงแทนการอ่านใบ
+    if (typed.length < PAPER_DIGITS || catalog.some((c) => c.w === typed)) return [];
     const score = (c: Candidate) => (c.w.endsWith(typed) ? 0 : 1) + (c.covered ? 2 : 0);
     return catalog.filter((c) => c.w.includes(typed)).sort((a, b) => score(a) - score(b)).slice(0, 8);
   }, [catalog, typed]);
@@ -293,18 +383,37 @@ export function VoucherCheckView() {
     });
   }
 
-  function fill(item: PendingItem, focus: "submit" | "cost") {
+  function fill(item: PendingItem, focus: "submit" | "cost", paperAmount?: number) {
     const v = voucherFromPending(item);
+    // ยังไม่ได้พิมพ์เลขจากใบ: เว้นช่อง HAWB ให้กรอกเอง ไม่ให้ลอกจากไฟล์
+    const hawbValue = seen(item.hawb) ? v.hawbInput : "";
     replaceForm({
-      editingRow: null, hawb: v.hawbInput, consignee: v.consigneeInput,
-      cost: v.costAmountInput === null ? "" : String(v.costAmountInput), desc: v.descriptionInput ?? "", job: v.jobInput,
+      editingRow: null, hawb: hawbValue, consignee: v.consigneeInput,
+      cost: paperAmount !== undefined ? String(paperAmount) : v.costAmountInput === null ? "" : String(v.costAmountInput), desc: v.descriptionInput ?? "", job: v.jobInput,
     });
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      if (focus === "cost") costRef.current?.select();
+      if (!hawbValue) hawbRef.current?.focus();
+      else if (focus === "cost") costRef.current?.select();
       else submitRef.current?.focus();
     });
   }
+
+  /** เลขบนใบไม่มีในแผ่น: เอาเลขที่พิมพ์ไปใส่ฟอร์ม ให้กรอกยอดและ Description ตามใบต่อ */
+  function fillMissing(group: PendingGroup, hawbOnPaper: string) {
+    replaceForm({ ...BLANK_FORM, hawb: hawbOnPaper, consignee: group.label });
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      costRef.current?.focus();
+    });
+  }
+
+  /** นับคำเตือนของงวดนี้ — พิมพ์เลขของใบที่บันทึกไปแล้วซ้ำไม่นับ */
+  function warn(company: string, kind: PaperAlert["kind"], typed: string, onPaper: boolean) {
+    if (kind === "hawb" && voucherResults.some((v) => v.expandedHawb.endsWith(typed))) return;
+    notePaperAlert({ kind, company, typed, onPaper });
+  }
+  const alerts = alertSummary(paperAlerts ?? []);
 
   const pointsOf = (item: PendingItem) => pointsToCheck(paymentResults, item.rows);
   const askItem = (item: PendingItem) => ({
@@ -546,6 +655,8 @@ export function VoucherCheckView() {
               <CardDescription className="mt-1 text-xs tabular-nums">
                 {pending.length.toLocaleString()} HAWB • {groups.length.toLocaleString()} แผ่น
               </CardDescription>
+              <CardDescription className="mt-0.5 text-xs">พิมพ์เลข HAWB จากใบก่อน จึงกด ตรง ได้</CardDescription>
+              {alerts && <CardDescription className="mt-0.5 text-xs font-medium tabular-nums">งวดนี้เว็บเตือน: {alerts}</CardDescription>}
             </div>
             <div className="relative w-56">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" />
@@ -574,18 +685,25 @@ export function VoucherCheckView() {
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-semibold" title={g.label}>{g.label || "(ไม่ระบุบริษัท)"}</p>
                               <p className="text-xs text-muted-foreground tabular-nums">ใบ 1 แผ่น • {g.items.length} HAWB • รวม {formatMoney(g.total)} บาท</p>
+                              {(similar.get(g.key) ?? 0) > 0 && <p className="text-xs font-medium text-amber-700 dark:text-amber-400">มีเลขคล้ายกัน {similar.get(g.key)} รายการในแผ่นนี้ อ่านช้า ๆ</p>}
                             </div>
                             {g.items.length > 1 && (
                               <Button size="sm" className={cn("shrink-0", OK_SOLID)} onClick={() => confirmSheet(g)}
-                                title="ทุก HAWB ในแผ่นนี้ตรงกับใบ — บันทึกทั้งหมดทีเดียว"
+                                disabled={!g.items.every((i) => seen(i.hawb))}
+                                title="ใช้ได้เมื่อพิมพ์เลข HAWB จากใบครบทุกรายการ — บันทึกทั้งแผ่นทีเดียว"
                                 aria-label={`${g.label} ตรงทั้งแผ่น ${g.items.length} HAWB บันทึกเลย`}>
-                                <CheckCheck />ตรงทั้งแผ่น ({g.items.length} HAWB)
+                                <CheckCheck />ตรงทั้งแผ่น ({g.items.filter((i) => seen(i.hawb)).length}/{g.items.length})
                               </Button>
                             )}
                           </div>
+                          <PaperHawbInput label={g.label} items={(groups.find((x) => x.key === g.key) ?? g).items}
+                            elsewhere={(typed) => findElsewhere(typed, groups.filter((x) => x.key !== g.key), voucherResults.map((v) => v.expandedHawb))}
+                            onFound={markSeen} onMissing={(v) => fillMissing(g, v)} onWarn={(kind, typed, onPaper) => warn(g.label, kind, typed, onPaper)}
+                            onAmountOk={confirmItem} onAmountWrong={(item, paper) => fill(item, "cost", paper)} />
                           <ul className="divide-y divide-border/70">
                             {g.items.map((p) => {
                               const editing = typed === p.hawb;
+                              const hidden = !seen(p.hawb);
                               const many = manySlips(p.description, p.amount);
                               const points = pointsOf(p).filter((text) => !isSlipCheck(text) && !text.startsWith("⚠ พบ HAWB ซ้ำ") && !text.startsWith("⚠ ไม่ได้ระบุ Description") && !text.startsWith("⚠ Description ไม่ใช่"));
                               return (
@@ -593,11 +711,15 @@ export function VoucherCheckView() {
                                   editing && "border-l-[3px] border-l-blue-500 bg-blue-50 pl-[9px] hover:bg-blue-50 dark:bg-blue-500/10 dark:hover:bg-blue-500/10")}>
                                   <span className="hidden text-xs text-slate-500 tabular-nums sm:block dark:text-zinc-400">#{p.order}</span>
                                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                                    <HawbCode hawb={p.hawb} />
-                                    <JobTag jobs={p.jobs} />
-                                    {p.lines > 1 && <DuplicatePill hawb={p.hawb} rowNumbers={p.rows.map((i) => sheetRow(payments, i))} />}
-                                    {points.length > 0 && <Pill tone="warn" className="h-5 cursor-help" title={points.join("\n")}>⚠ ดูกับใบ {points.length} จุด</Pill>}
+                                    <HawbCode hawb={p.hawb} hidden={hidden} />
+                                    {!hidden && <Pill tone="ok" className="h-5">เลขตรงกับใบ</Pill>}
+                                    {!hidden && <JobTag jobs={p.jobs} />}
+                                    {p.lines > 1 && <DuplicatePill hawb={hidden ? maskHawb(p.hawb) : p.hawb} rowNumbers={p.rows.map((i) => sheetRow(payments, i))} />}
                                     {editing && <span className="text-xs font-medium text-blue-700 dark:text-blue-400">กำลังแก้ในฟอร์ม →</span>}
+                                    {points.map((text) => {
+                                      const reason = pointText(text);
+                                      return <span key={text} className="basis-full text-xs break-words text-amber-700 dark:text-amber-400">{hidden ? maskDigits(reason) : reason}</span>;
+                                    })}
                                   </div>
                                   <div className="min-w-0 text-right">
                                     <DescriptionText text={p.description} />
@@ -605,10 +727,10 @@ export function VoucherCheckView() {
                                     {many && <span className="block text-xs whitespace-nowrap text-amber-700 tabular-nums dark:text-amber-400" title={`${slipText(many)} — นับใบเสร็จที่แนบให้ครบก่อนกดตรง`}>นับใบเสร็จ {slipCount(many)} ใบ</span>}
                                   </div>
                                   <div className="col-span-2 flex justify-end gap-1.5 sm:col-span-1">
-                                    <Button size="sm" variant="outline" className={OK_BUTTON} onClick={() => confirmItem(p)}
-                                      title="ใบตรงกับข้อมูลนี้ — บันทึกทันที" aria-label={`HAWB ${p.hawb} ตรงตามไฟล์ บันทึกเลย`}><Check />ตรง</Button>
+                                    <Button size="sm" variant="outline" className={OK_BUTTON} onClick={() => confirmItem(p)} disabled={hidden}
+                                      title={hidden ? "พิมพ์เลข HAWB จากใบก่อน" : "ใบตรงกับข้อมูลนี้ — บันทึกทันที"} aria-label={hidden ? `รายการลำดับ ${p.order} ตรง (พิมพ์เลข HAWB ก่อน)` : `HAWB ${p.hawb} ตรงตามไฟล์ บันทึกเลย`}><Check />ตรง</Button>
                                     <Button size="sm" variant="outline" onClick={() => fill(p, "cost")}
-                                      title="ใบไม่ตรง — เปิดในฟอร์มด้านขวาเพื่อแก้ตามใบ" aria-label={`HAWB ${p.hawb} ไม่ตรง แก้ในฟอร์ม`}><Pencil />ไม่ตรง</Button>
+                                      title="ใบไม่ตรง — เปิดในฟอร์มด้านขวาเพื่อแก้ตามใบ" aria-label={`รายการลำดับ ${p.order} ไม่ตรง แก้ในฟอร์ม`}><Pencil />ไม่ตรง</Button>
                                   </div>
                                 </li>
                               );

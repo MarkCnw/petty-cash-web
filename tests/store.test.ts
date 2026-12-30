@@ -89,7 +89,7 @@ describe("usePettyCashStore", () => {
     const { get } = await import("idb-keyval");
     await vi.waitFor(async () => expect(await get(STORE_KEY)).toContain("BKKA27"));
     const saved = JSON.parse((await get<string>(STORE_KEY))!);
-    expect(Object.keys(saved.state).sort()).toEqual(["errorLog", "history", "payments", "settings", "source", "vouchers"]);
+    expect(Object.keys(saved.state).sort()).toEqual(["checkTime", "errorLog", "history", "paperAlerts", "payments", "settings", "source", "vouchers"]);
 
     ({ usePettyCashStore: store } = await openApp());
     const s = store.getState();

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { isSlipCheck } from "@/lib/charges";
 import { isFlag } from "@/lib/normalize";
+import { pointText } from "@/lib/point-text";
 
 import type { PaymentResult, VoucherResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -58,16 +59,16 @@ const AMOUNT_LABELS: [string, string][] = [
   ["เป็น 0", "ยอดเป็น 0"], ["เป็นบวก", "ยอดเป็นบวก"], ["Net Paid", "Net Paid ไม่ตรง"],
 ];
 const PAYMENT_LABELS: [keyof PaymentResult, (text: string) => string][] = [
-  ["hawbFormat", (t) => (t.includes("ไม่มี HAWB") ? "ไม่มี HAWB" : t.includes("MAWB พิมพ์ผิด") ? "MAWB ผิด" : "HAWB ผิด")],
-  ["jobFormat", (t) => (t.includes("ไม่มี Job") ? "ไม่มี Job #" : t.includes("ไม่รู้จัก") ? "Job # รูปแบบไม่รู้จัก" : "Job # ผิด")],
+  ["hawbFormat", (t) => (t.includes("ไม่มี HAWB") ? "ไม่มี HAWB" : t.includes("MAWB พิมพ์ผิด") ? "MAWB ต่างจากปกติ" : "HAWB ต่างจากปกติ")],
+  ["jobFormat", (t) => (t.includes("ไม่มี Job") ? "ไม่มี Job #" : "Job # ต่างจากปกติ")],
   ["hawbJobMatch", (t) => (t.includes("ไม่ใช่ SBKKA") ? "Job # ไม่ใช่ SBKKA" : t.includes("เป็น SBKKA") ? "Job # เป็น SBKKA" : "HAWB ≠ Job #")],
   ["conflictCheck", () => "Job/HAWB ขัดแย้ง"],
   ["duplicateCheck", (t) => (t.includes("เบิกไปแล้ว") ? "เบิกซ้ำ" : t.includes("เคยเบิก") ? "เคยเบิกแล้ว" : "ลงซ้ำ")],
-  ["descriptionCheck", (t) => (t.includes("ไม่ได้ระบุ") ? "ไม่มี Description" : "Description ผิด")],
-  ["amountCheck", (t) => AMOUNT_LABELS.find(([part]) => t.includes(part))?.[1] ?? (isSlipCheck(t) ? `นับใบเสร็จ ${/\d+ ใบ/.exec(t)?.[0] ?? ""}` : t.includes("ไม่ตรงประเภท") ? "ยอดไม่ตรงประเภท" : "ยอดไม่มาตรฐาน")],
+  ["descriptionCheck", (t) => (t.includes("ไม่ได้ระบุ") ? "ไม่มี Description" : "Description ต่างจากปกติ")],
+  ["amountCheck", (t) => AMOUNT_LABELS.find(([part]) => t.includes(part))?.[1] ?? (isSlipCheck(t) ? `นับใบเสร็จ ${/\d+ ใบ/.exec(t)?.[0] ?? ""}` : t.includes("ไม่ตรงประเภท") ? "ยอดต่างจากอัตรา" : "ยอดต่างจากปกติ")],
   ["voucherMatch", () => "ไม่พบใบ Voucher"],
   ["balanceCheck", () => "ยอดคงเหลือไม่ต่อเนื่อง"],
-  ["rowCheck", (t) => (t.includes("ชื่อบริษัท") ? "ไม่มีชื่อบริษัท" : t.includes("ไม่มีวันที่") ? "ไม่มีวันที่" : "วันที่ผิด")],
+  ["rowCheck", (t) => (t.includes("ชื่อบริษัท") ? "ไม่มีชื่อบริษัท" : t.includes("ไม่มีวันที่") ? "ไม่มีวันที่" : "วันที่ต่างจากปกติ")],
   ["paperCheck", () => "ใบไม่ตรงกับไฟล์"],
 ];
 
@@ -82,7 +83,7 @@ export interface IssueTag {
 export function paymentTags(result: PaymentResult): IssueTag[] {
   return PAYMENT_LABELS.flatMap(([key, label]) => {
     const text = String(result[key]);
-    return isFlag(text) ? [{ label: label(text), text, tone: toneOf(text), todo: key === "voucherMatch" }] : [];
+    return isFlag(text) ? [{ label: label(text), text: pointText(text), tone: toneOf(text), todo: key === "voucherMatch" }] : [];
   });
 }
 

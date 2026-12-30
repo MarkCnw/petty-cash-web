@@ -6,10 +6,12 @@ import { del, get, set as idbSet } from "idb-keyval";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { readConsol, type ImportResult } from "@/lib/importer";
+import { addTick } from "@/lib/check-time";
+import { addAlert } from "@/lib/paper-hawb";
 import { addPeriod, periodSummary } from "@/lib/period";
 import { DEFAULT_SETTINGS, ERROR_TYPES } from "@/lib/settings";
 import { fillSheetRows } from "@/lib/sheet-row";
-import type { ErrorLogRow, PaymentRow, PeriodSummary, Settings, VoucherRow } from "@/lib/types";
+import type { CheckTime, ErrorLogRow, PaperAlert, PaymentRow, PeriodSummary, Settings, VoucherRow } from "@/lib/types";
 import { validate } from "@/lib/validator";
 
 export const STORE_KEY = "petty-cash-checker";
@@ -32,6 +34,9 @@ export interface PersistedData {
   source: SourceInfo | null;
   /** สรุปของงวดที่ปิดไปแล้ว เก่า → ใหม่ */
   history: PeriodSummary[];
+  /** คำเตือนตอนพิมพ์จากใบของงวดนี้ (ไฟล์สำรองรุ่นเก่าไม่มี) */
+  paperAlerts?: PaperAlert[];
+  checkTime?: CheckTime | null;
 }
 
 export type ValidationResult = ReturnType<typeof validate>;
@@ -51,6 +56,9 @@ export interface PettyCashState extends PersistedData {
   insertVoucher(index: number, row: VoucherRow): void;
   updateVoucher(index: number, patch: Partial<VoucherRow>): void;
   removeVoucher(index: number): void;
+  notePaperAlert(alert: PaperAlert): void;
+  /** ผู้ตรวจพิมพ์เลขจากใบ: นับเป็นเวลาที่กำลังตรวจ */
+  touchCheck(): void;
   addErrorLog(row: ErrorLogRow): void;
   /** บันทึกหลายรายการพร้อมกัน (ปุ่มบันทึกทุกปัญหา) */
   addErrorLogs(rows: ErrorLogRow[]): void;
@@ -70,10 +78,12 @@ export interface PettyCashState extends PersistedData {
   restoreData(data: PersistedData): void;
 }
 
-const EMPTY: PersistedData = { payments: [], vouchers: [], errorLog: [], settings: DEFAULT_SETTINGS, source: null, history: [] };
+const EMPTY: PersistedData = { payments: [], vouchers: [], errorLog: [], settings: DEFAULT_SETTINGS, source: null, history: [], paperAlerts: [], checkTime: null };
 
 export const persistedData = (s: PersistedData): PersistedData => ({
   payments: s.payments, vouchers: s.vouchers, errorLog: s.errorLog, settings: s.settings, source: s.source, history: s.history,
+  paperAlerts: s.paperAlerts ?? [],
+  checkTime: s.checkTime ?? null,
 });
 const check = (d: PersistedData) => validate(d.payments, d.vouchers, d.settings, d.history);
 
@@ -151,11 +161,13 @@ export const usePettyCashStore = create<PettyCashState>()(
             },
           });
         },
-        addVoucher: (row) => commit({ vouchers: [...get().vouchers, row] }),
-        addVouchers: (rows) => commit({ vouchers: [...get().vouchers, ...rows] }),
+        addVoucher: (row) => commit({ vouchers: [...get().vouchers, row], checkTime: addTick(get().checkTime) }),
+        addVouchers: (rows) => commit({ vouchers: [...get().vouchers, ...rows], checkTime: addTick(get().checkTime) }),
+        touchCheck: () => commit({ checkTime: addTick(get().checkTime) }),
         insertVoucher: (index, row) => commit({ vouchers: get().vouchers.toSpliced(index, 0, row) }),
         updateVoucher: (index, patch) => commit({ vouchers: replace(get().vouchers, index, patch) }),
         removeVoucher: (index) => commit({ vouchers: get().vouchers.filter((_, i) => i !== index) }),
+        notePaperAlert: (alert) => commit({ paperAlerts: addAlert(get().paperAlerts ?? [], alert), checkTime: addTick(get().checkTime) }),
         addErrorLog: (row) => commit({ errorLog: [...get().errorLog, row] }),
         addErrorLogs: (rows) => commit({ errorLog: [...get().errorLog, ...rows] }),
         insertErrorLog: (index, row) => commit({ errorLog: get().errorLog.toSpliced(index, 0, row) }),
@@ -177,6 +189,8 @@ export const usePettyCashStore = create<PettyCashState>()(
             payments: [],
             vouchers: [],
             source: null,
+            paperAlerts: [],
+            checkTime: null,
             history: payments.length ? addPeriod(history, periodSummary(payments, vouchers, settings, name, history)) : history,
           });
         },

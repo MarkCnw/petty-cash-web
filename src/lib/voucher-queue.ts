@@ -64,7 +64,8 @@ export function pointsToCheck(results: readonly PaymentResult[], rows: readonly 
   const points = rows.flatMap((i) => {
     const r = results[i];
     const skip = [r.voucherMatch, r.balanceCheck, r.paperCheck];
-    return r.issueText.split(" • ").filter((text) => text && !skip.includes(text));
+    // รูปแบบ Job # ที่เว็บไม่มีกฎ ดูกับใบก็ตัดสินไม่ได้ (ยังแสดงในหน้า Payment List)
+    return r.issueText.split(" • ").filter((text) => text && !skip.includes(text) && text !== "⚠ Job # รูปแบบไม่รู้จัก");
   });
   return [...new Set(points)];
 }

@@ -4,6 +4,7 @@ import { Checkmark as Check, ListChecked as CheckCheck, Edit as Pencil, WarningA
 import { TEXT_TONES, toneOf } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { pointText } from "@/lib/point-text";
 import { cn } from "@/lib/utils";
 
 export interface PaperAsk {
@@ -37,7 +38,7 @@ export function PaperConfirmDialog({ ask, onClose }: { ask: PaperAsk | null; onC
                   <p className="text-xs text-muted-foreground tabular-nums">{item.detail}</p>
                   <ul className="mt-1.5 space-y-1">
                     {item.points.map((text) => (
-                      <li key={text} className="flex gap-1.5 text-sm"><span className={cn("font-semibold", TEXT_TONES[toneOf(text)])}>{text.slice(0, 1)}</span><span className="min-w-0">{text.slice(2)}</span></li>
+                      <li key={text} className="flex gap-1.5 text-sm"><span className={cn("font-semibold", TEXT_TONES[toneOf(text)])}>{text.slice(0, 1)}</span><span className="min-w-0">{pointText(text)}</span></li>
                     ))}
                   </ul>
                   {item.fixFile && <p className="mt-1.5 text-xs text-muted-foreground">บันทึกแล้วแถวนี้ยังขึ้น “ตรวจ” จนกว่าทีม Consol จะแก้ไฟล์</p>}

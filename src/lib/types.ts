@@ -133,3 +133,18 @@ export interface VoucherResult {
   summary: string;
   suggestion: string;
 }
+
+/** ครั้งที่เว็บเตือนตอนพิมพ์จากใบ: เลขไม่มีในแผ่น หรือยอดไม่ตรงกับไฟล์ */
+export interface PaperAlert {
+  kind: "hawb" | "amount";
+  company: string;
+  typed: string;
+  /** ผู้ตรวจดูซ้ำแล้วยืนยันว่าใบเขียนแบบนั้นจริง */
+  onPaper: boolean;
+}
+
+/** เวลาที่ใช้ตรวจใบของงวด (มิลลิวินาที) */
+export interface CheckTime {
+  activeMs: number;
+  lastAt: number;
+}

@@ -8,6 +8,7 @@ import {
   RadialBar, RadialBarChart, Treemap, XAxis, YAxis,
 } from "recharts";
 import { formatMoney } from "@/components/common";
+import { CheckReportCard } from "@/components/check-report-card";
 import { HistoryCard } from "@/components/history-card";
 import { buttonVariants } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -324,6 +325,8 @@ export function DashboardView() {
             ))}
           </div>
         </Panel>
+
+        <CheckReportCard />
       </>)}
 
       {(!empty || hasHistory) && <HistoryCard current={{ rows: checked, flagged: s.checkCount }} />}
